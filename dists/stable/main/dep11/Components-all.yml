@@ -156,16 +156,15 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 2.0.2
+- version: 2.0.3
   type: stable
   unix-timestamp: 1796774400
   description:
     C: >-
-      <ul><li>Secret Service (browser_secrets.py): la copia de la clave del</li><li>navegador ya no viaja en texto plano por
-      el bus de sesión. La sesión</li><li>ahora es cifrada (dh-ietf1024-sha256-aes128-cbc-pkcs7): intercambio</li><li>Diffie-Hellman
-      en el grupo MODP de 1024 bits (RFC 2409), clave AES-128</li><li>derivada con HKDF-SHA256 y AES-128-CBC con relleno PKCS#7
-      e IV aleatorio</li><li>por secreto. Sin soporte DH en el llavero, la operación falla en vez de</li><li>enviar la clave
-      sin cifrar.</li></ul>
+      <ul><li>Extensión AyusOS: se instala en</li><li>/usr/lib/aio-debian-gui-2/extensions/ayusos/ (antes en la ruta</li><li>original),
+      así que la GUI del fork la descubre sin depender del</li><li>paquete original. Los tests cubren el descubrimiento real
+      con</li><li>AIO_EXTENSIONS_DIR. La detección de AyusOS no cambia: en un Debian</li><li>normal la extensión se descubre
+      pero no se activa.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none
