@@ -76,11 +76,9 @@ aio-debian-gui-2
 ```
 
 - La original sigue siendo `aio-debian-gui` y se puede seguir usando.
-- La fuente APT del fork apunta a `AIO-Debian-GUI-2`, que ya está
-  publicado en GitHub pero aún no sirve un repo APT: hasta que se
-  publique ese repo APT, `apt update` dará error
-  solo para esa fuente. Si molesta durante las pruebas, desactiva
-  temporalmente `/etc/apt/sources.list.d/aio-debian-gui-2.sources`.
+- La fuente APT del fork apunta a `AIO-Debian-GUI-2`, publicado en
+  GitHub Pages (`https://julioayusoalende-hue.github.io/AIO-Debian-GUI-2`,
+  rama `gh-pages`, metadatos firmados con la clave de releases del fork).
 - Para desinstalar el fork sin tocar la original:
   `sudo apt remove aio-debian-gui-2`
 
@@ -88,10 +86,28 @@ aio-debian-gui-2
 
 1. ~~Crear en GitHub el repo `AIO-Debian-GUI-2` (vacío)~~ — hecho,
    y el fork está subido en `main` con los workflows incluidos.
-2. Crear la release v2.0.0 (pendiente: necesita la clave GPG de firma).
-3. Configurar en ese repo los secretos `GPG_PRIVATE_KEY` y
-   `GPG_KEY_ID` para firmar `SHA256SUMS`.
-4. Publicar el repo APT del fork cuando esté listo.
+2. ~~Crear la release v2.0.0~~ — hecho el 2026-12-09 (tag `v2.0.0`,
+   marcada como Latest, con los dos `.deb`, `SHA256SUMS` y
+   `SHA256SUMS.sig` firmadas con la clave de releases del fork).
+3. ~~Configurar en ese repo los secretos `GPG_PRIVATE_KEY` y
+   `GPG_KEY_ID` para firmar `SHA256SUMS`~~ — hecho el 2026-12-09.
+4. ~~Publicar el repo APT del fork~~ — hecho el 2026-12-09
+   (`publish-apt.yml`, rama `gh-pages`, GitHub Pages activo).
+
+## Autenticación para subir cambios (desde 2026-12-09)
+
+- Los tokens personales quedaron todos revocados/borrados; ya no se
+  usa token para `git`.
+- El acceso es por SSH con una clave de despliegue del repo
+  (título «Muse VM - AiO Debian GUI 2», con escritura, solo para
+  este repo). La privada vive en la VM (`~/.ssh/id_ed25519_aio2`).
+- La VM solo permite SSH por el puerto 443 de GitHub
+  (`ssh.github.com`) a través del proxy de salida, y el permiso
+  `ssh` debe estar en «Preguntar» en los ajustes de Muse.
+- El remoto usa el alias `github-aio2`:
+  `git@github-aio2:julioayusoalende-hue/AIO-Debian-GUI-2.git`.
+- Las operaciones de Actions (lanzar workflows, secretos) siguen
+  haciéndose por la web de GitHub, no con `gh`.
 
 ## Estado de verificación
 
