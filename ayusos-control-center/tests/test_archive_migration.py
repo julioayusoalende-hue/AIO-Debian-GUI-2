@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "package/usr/lib/aio-debian-gui/extensions"))
-sys.path.insert(0, str(ROOT.parent / "package/usr/lib/aio-debian-gui"))
+sys.path.insert(0, str(ROOT.parent / "package/usr/lib/aio-debian-gui-2"))
 from ayusos import pages
 from ayusos.aio_core import ayusos_archive as archive
 from ayusos.aio_core import ayusos_update

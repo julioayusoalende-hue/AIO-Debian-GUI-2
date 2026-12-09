@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = Path(__file__).resolve().parents[2] / "package/usr/lib/aio-debian-gui"
+CORE = Path(__file__).resolve().parents[2] / "package/usr/lib/aio-debian-gui-2"
 sys.path.insert(0, str(CORE))
 
 from aio_core.extensions import load_extensions
