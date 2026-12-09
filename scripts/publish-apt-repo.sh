@@ -29,13 +29,19 @@ KEYRING="$ROOT/package/usr/share/keyrings/aio-debian-gui-2.gpg"
 [[ "$KEEP" =~ ^[1-9][0-9]{0,2}$ ]] || { echo "KEEP_VERSIONS no válido." >&2; exit 1; }
 
 # La clave de firma debe ser la incluida en el proyecto, también si se pasa EXPECTED_FPR.
-FPR=$(gpg --show-keys --with-colons "$KEYRING" 2>/dev/null | awk -F: '$1=="fpr"{print $10; exit}')
-[ -n "$FPR" ] || { echo "No se pudo leer la clave pública del proyecto." >&2; exit 1; }
+# El llavero puede contener más de una clave (la original del repositorio y la
+# de releases del fork): se firma con la primera cuya clave privada esté
+# disponible en este entorno.
+FPR=""
+for candidato in $(gpg --show-keys --with-colons "$KEYRING" 2>/dev/null | awk -F: '$1=="fpr"{print $10}'); do
+    if gpg --batch --list-secret-keys "$candidato" >/dev/null 2>&1; then
+        FPR="$candidato"
+        break
+    fi
+done
+[ -n "$FPR" ] || { echo "No hay clave privada disponible para ninguna clave del proyecto." >&2; exit 1; }
 [ -z "${EXPECTED_FPR:-}" ] || [ "$FPR" = "$EXPECTED_FPR" ] || {
     echo "EXPECTED_FPR no coincide con la clave del proyecto." >&2; exit 1;
-}
-gpg --batch --list-secret-keys "$FPR" >/dev/null 2>&1 || {
-    echo "Falta la clave privada correspondiente a $FPR." >&2; exit 1;
 }
 
 [ "$(dpkg-deb -f "$DEB" Package)" = "aio-debian-gui-2" ] &&
