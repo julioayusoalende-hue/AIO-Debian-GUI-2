@@ -102,7 +102,7 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ### Versión estable
 
-**Recomendada para el uso habitual.** La última estable publicada es **2.0.1**, disponible como paquete **DEB**, junto con `SHA256SUMS` y `SHA256SUMS.sig`.
+**Recomendada para el uso habitual.** La última estable publicada es **2.0.2**, disponible como paquete **DEB**, junto con `SHA256SUMS` y `SHA256SUMS.sig`.
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest)**
 
@@ -135,10 +135,10 @@ sudo apt install -y aio-debian-gui-2
 
 Abre la [última release estable](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest) y descarga el archivo `.deb`. Abre un terminal en la carpeta donde lo guardaste.
 
-Para la versión 2.0.1:
+Para la versión 2.0.2:
 
 ```bash
-sudo apt install ./aio-debian-gui-2_2.0.1_all.deb
+sudo apt install ./aio-debian-gui-2_2.0.2_all.deb
 ```
 
 APT instala las dependencias y el paquete configura el repositorio firmado del proyecto para futuras actualizaciones.
