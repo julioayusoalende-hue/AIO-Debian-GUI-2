@@ -11,7 +11,7 @@
       <allow_inactive>no</allow_inactive>
       <allow_active>auth_admin</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/aio-debian-gui/extensions/ayusos/ayusos-recovery</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/aio-debian-gui-2/extensions/ayusos/ayusos-recovery</annotate>
     <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
   </action>
 </policyconfig>

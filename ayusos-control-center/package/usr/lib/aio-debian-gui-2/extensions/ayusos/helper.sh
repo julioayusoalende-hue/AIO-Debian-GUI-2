@@ -2,8 +2,8 @@
 # Pasos privilegiados específicos de AyusOS. El helper core carga este archivo
 # desde su hook genérico de extensiones.
 
-AIO_AYUSOS_MODULE_DIR=/usr/lib/aio-debian-gui/extensions/ayusos/aio_core
-AIO_AYUSOS_RUNNER=/usr/lib/aio-debian-gui/extensions/ayusos/aio-run
+AIO_AYUSOS_MODULE_DIR=/usr/lib/aio-debian-gui-2/extensions/ayusos/aio_core
+AIO_AYUSOS_RUNNER=/usr/lib/aio-debian-gui-2/extensions/ayusos/aio-run
 
 paso_ayusos_update() {
     local accion="${1:-check}"

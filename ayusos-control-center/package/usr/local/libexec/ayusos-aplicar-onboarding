@@ -14,7 +14,7 @@ fi
     exit 1
 }
 
-runner=/usr/lib/aio-debian-gui/extensions/ayusos/aio-run
+runner=/usr/lib/aio-debian-gui-2/extensions/ayusos/aio-run
 # No abortar con set -e si el aplicador devuelve código no nulo; capturamos.
 if /usr/bin/python3 -I "$runner" ayusos_onboarding_apply --user "$username"; then
     exit_code=0

@@ -2,7 +2,7 @@
 set -e
 
 if [ "$1" = configure ]; then
-    /usr/bin/python3 -I /usr/lib/aio-debian-gui/extensions/ayusos/aio-run ayusos_archive || {
+    /usr/bin/python3 -I /usr/lib/aio-debian-gui-2/extensions/ayusos/aio-run ayusos_archive || {
         echo 'No se completó la migración automática del canal de AyusOS; revisa su configuración.' >&2
     }
 fi

@@ -61,7 +61,7 @@ cuando está activo `ayusos-recovery`.
 El core `aio-debian-gui` solo conoce el contrato `Extension`. Este paquete vive en:
 
 ```
-/usr/lib/aio-debian-gui/extensions/ayusos/
+/usr/lib/aio-debian-gui-2/extensions/ayusos/
 ```
 
 El core descubre la extensión automáticamente. No hay parches de AyusOS en el core.

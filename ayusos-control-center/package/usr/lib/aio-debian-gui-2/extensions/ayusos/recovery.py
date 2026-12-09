@@ -16,7 +16,7 @@ from aio_core.constants import (
 )
 from gi.repository import GLib, Gtk
 
-RECOVERY_HELPER = "/usr/lib/aio-debian-gui/extensions/ayusos/ayusos-recovery"
+RECOVERY_HELPER = "/usr/lib/aio-debian-gui-2/extensions/ayusos/ayusos-recovery"
 
 
 def _parse_payload(stdout: str) -> dict:

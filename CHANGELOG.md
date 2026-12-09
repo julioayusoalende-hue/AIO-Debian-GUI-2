@@ -1,5 +1,14 @@
 # Cambios
 
+## 2.0.3
+
+- Extensión AyusOS: se instala en
+  `/usr/lib/aio-debian-gui-2/extensions/ayusos/` (antes en la ruta
+  original), así que la GUI del fork la descubre sin depender del
+  paquete original. Los tests cubren el descubrimiento real con
+  `AIO_EXTENSIONS_DIR`. La detección de AyusOS no cambia: en un Debian
+  normal la extensión se descubre pero no se activa.
+
 ## 2.0.2
 
 - Secret Service (`browser_secrets.py`): la copia de la clave del

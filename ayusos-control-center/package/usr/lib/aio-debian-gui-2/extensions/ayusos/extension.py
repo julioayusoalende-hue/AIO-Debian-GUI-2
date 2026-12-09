@@ -1,4 +1,4 @@
-"""Extensión de integración AyusOS para aio-debian-gui."""
+"""Extensión de integración AyusOS para aio-debian-gui-2."""
 
 import gi
 

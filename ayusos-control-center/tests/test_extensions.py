@@ -35,6 +35,14 @@ class ExtensionLoaderTests(unittest.TestCase):
                 extensions = load_extensions()
             self.assertEqual(extensions, [])
 
+    def test_discovers_staged_ayusos_extension(self):
+        # La extensión AyusOS del fork vive en la ruta -2; el cargador
+        # real debe encontrarla sin parcheos.
+        staged = ROOT / "package/usr/lib/aio-debian-gui-2/extensions"
+        with patch.dict(os.environ, {"AIO_EXTENSIONS_DIR": str(staged)}):
+            extensions = load_extensions()
+        self.assertEqual([e.name for e in extensions], ["ayusos"])
+
 
 from unittest.mock import patch
 

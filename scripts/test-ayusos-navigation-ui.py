@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Comprueba la ubicación de las acciones de AyusOS en la ventana real."""
+import os
 import runpy
 import sys
 import time
@@ -17,8 +18,16 @@ if not Gtk.init_check([])[0]:
 
 root = Path(__file__).resolve().parent.parent
 app = runpy.run_path(str(root / "package/usr/bin/aio-debian-gui-2"), run_name="ayusos_navigation_ui")
-sys.path.insert(0, str(root / "ayusos-control-center/package/usr/lib/aio-debian-gui/extensions"))
+sys.path.insert(0, str(root / "ayusos-control-center/package/usr/lib/aio-debian-gui-2/extensions"))
 from ayusos import branding, extension
+
+# Descubrimiento real: la GUI del fork debe encontrar la extensión AyusOS
+# en su propio directorio, sin parchear load_extensions().
+extensions_dir = root / "ayusos-control-center/package/usr/lib/aio-debian-gui-2/extensions"
+from aio_core.extensions import load_extensions
+with patch.dict(os.environ, {"AIO_EXTENSIONS_DIR": str(extensions_dir)}):
+    discovered = [e.name for e in load_extensions()]
+assert discovered == ["ayusos"], discovered
 
 preferencias = {"idioma": "es", "tema": "claro", "modo_simple": False}
 window_type = app["VentanaPrincipal"]

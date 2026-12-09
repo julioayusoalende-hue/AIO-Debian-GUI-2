@@ -111,7 +111,7 @@ filterwarnings = [
 [tool.coverage.run]
 source = [
     "package/usr/lib/aio-debian-gui-2/aio_core",
-    "ayusos-control-center/package/usr/lib/aio-debian-gui/extensions/ayusos",
+    "ayusos-control-center/package/usr/lib/aio-debian-gui-2/extensions/ayusos",
 ]
 omit = [
     "tests/*",

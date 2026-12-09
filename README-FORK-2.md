@@ -58,13 +58,22 @@ no duplica la entrada de GRUB si la original ya está instalada.
    especificación como alternativa al descifrar. Sin soporte DH, la
    operación falla en vez de enviar la clave sin cifrar.
 
+5. **Extensión AyusOS visible en el fork**: la extensión se instala
+   ahora en `/usr/lib/aio-debian-gui-2/extensions/ayusos/` (antes en la
+   ruta original), así que la GUI del fork la descubre con
+   `load_extensions()` sin depender del paquete original. La detección
+   de AyusOS no cambia: en un Debian normal la extensión se descubre
+   pero no se activa; las pestañas AyusOS solo aparecen en AyusOS. Los
+   tests cubren el descubrimiento real con `AIO_EXTENSIONS_DIR`.
+
 ## Lo que NO se ha tocado en este fork
 
-- `ayusos-control-center/`: se deja como en la original. La mejora de
-  `ayusos_update.py` (disciplina APT con `--no-remove` y simulación
-  previa, comprobar el retorno de Timeshift y quitar el gancho de test
-  `AIO_TEST_AYUSOS_UPDATE`) ya está aplicada (commit `97bb449`, en
-  `main`).
+- `ayusos-control-center/`: el código se deja como en la original,
+  salvo la mejora de `ayusos_update.py` (disciplina APT con
+  `--no-remove` y simulación previa, comprobar el retorno de Timeshift
+  y quitar el gancho de test `AIO_TEST_AYUSOS_UPDATE`, commit `97bb449`,
+  en `main`) y la ruta de instalación de la extensión, que ahora es la
+  `-2` para que la GUI del fork la descubra.
 
 ## Cómo probarlo sin tocar la original
 

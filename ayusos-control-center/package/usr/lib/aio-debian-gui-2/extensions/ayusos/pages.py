@@ -1,6 +1,6 @@
 """Pestañas y acciones del Centro de Control de AyusOS.
 
-Este módulo se instala como extensión de aio-debian-gui; el core no conoce
+Este módulo se instala como extensión de aio-debian-gui-2; el core no conoce
 nada de AyusOS. Los métodos se enlazan a la ventana principal en install().
 """
 

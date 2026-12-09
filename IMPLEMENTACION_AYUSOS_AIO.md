@@ -13,7 +13,7 @@ Esto permite actualizar aio-debian-gui sin modificar la integración AyusOS.
 
 ## Hook de extensiones
 
-El core descubre paquetes en `/usr/lib/aio-debian-gui/extensions/*/` y carga su clase `Extension`.
+El core descubre paquetes en `/usr/lib/aio-debian-gui-2/extensions/*/` y carga su clase `Extension`.
 
 Una extensión puede:
 
@@ -22,12 +22,12 @@ Una extensión puede:
 - Proporcionar onboarding (`should_launch_onboarding`, `launch_onboarding`)
 - Registrar pasos privilegiados mediante `helper.sh`
 
-El helper core carga `/usr/lib/aio-debian-gui/extensions/*/helper.sh` después de declarar `TITULOS`.
+El helper core carga `/usr/lib/aio-debian-gui-2/extensions/*/helper.sh` después de declarar `TITULOS`.
 Cada extensión puede añadir entradas a `TITULOS` y hooks a `EXTENSION_STATUS_HOOKS`.
 
 ## Runner de submódulos
 
-La extensión AyusOS incluye `/usr/lib/aio-debian-gui/extensions/ayusos/aio-run`.
+La extensión AyusOS incluye `/usr/lib/aio-debian-gui-2/extensions/ayusos/aio-run`.
 Este runner ejecuta los módulos de `ayusos.aio_core` con `runpy`, conservando el
 contexto de paquete y las rutas del core y de la extensión. El helper y
 `ayusos-aplicar-onboarding` lo invocan con `python3 -I`, evitando imports
