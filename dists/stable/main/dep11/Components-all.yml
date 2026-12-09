@@ -156,17 +156,20 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 2.0.4
+- version: 2.0.5
   type: stable
   unix-timestamp: 1796774400
   description:
     C: >-
-      <ul><li>Ghostty: la AppImage se descarga y se verifica automáticamente</li><li>antes de abrirla. El publicador no publica
-      .sha256; cada release</li><li>trae la AppImage y su .zsync, cuya cabecera trae el SHA-1 del</li><li>archivo completo.
-      AiO descarga el .zsync, comprueba nombre y</li><li>longitud, descarga la AppImage calculando su SHA-1 y solo la guarda</li><li>(ejecutable,
-      en Descargas) y la abre si el hash coincide. Si algo</li><li>no cuadra, se descarta la descarga y no se abre nada.</li><li>Control-center
-      del fork: todas las referencias internas a la app</li><li>original (helper, scheduler, configuración de usuario, schedules,</li><li>passwordless,
-      binario e icono) apuntan ahora a las rutas -2, así</li><li>que probar el fork ya no toca el estado de la original.</li></ul>
+      <ul><li>Helper de extensiones: antes de cargar un helper.sh, el helper</li><li>privilegiado comprueba que el archivo
+      y cada carpeta hasta la raíz</li><li>de extensiones sean de root, no escribibles por grupo ni otros y no</li><li>sean
+      enlaces simbólicos; la extensión que no cumpla se omite con un</li><li>aviso. Como root ya no se honra el AIO_EXTENSIONS_DIR
+      de pruebas.</li><li>Integración del anfitrión: el payload portable se firma con la clave</li><li>de releases del fork
+      (antes, con la primera clave del llavero, que</li><li>es la del repositorio original) y tanto el instalador como el</li><li>actualizador
+      exigen que la firma corresponda a esa huella</li><li>(512197AC8B584AABC35B9B551DA24F7883FECFB4). El diálogo de</li><li>instalación
+      avisa además de que los componentes quedan instalados</li><li>aunque luego se elimine la aplicación.</li><li>Constructor
+      del payload portable: la versión del control lleva época</li><li>(1:2.0.4) y el actualizador solo acepta X.Y.Z; ahora
+      se usa</li><li>2.0.4 (el constructor fallaba antes de verificar el payload).</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none

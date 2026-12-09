@@ -2,19 +2,19 @@ Origin: aio-debian-gui-2
 Label: aio-debian-gui-2
 Suite: stable
 Codename: stable
-Date: Wed, 09 Dec 2026 20:37:47 UTC
+Date: Wed, 09 Dec 2026 21:40:06 UTC
 Architectures: all
 Components: main
 Description: Repositorio APT de aio-debian-gui-2
 MD5Sum:
- e65b6da363d83f266a11342ace0eaaac             2551 main/binary-all/Packages
- 17da0aee941f774dbd20ec315d431546             1268 main/binary-all/Packages.gz
- bb6c4f41a2d0b2438f6a6221cf33e4e5             1336 main/binary-all/Packages.xz
- e5ad0cbbcb6ab517af607cc52eaf58bd             7702 main/dep11/Components-all.yml
- 4b6ce420c1d59cdc59735af586bf5ec6             2766 main/dep11/Components-all.yml.gz
+ 653b9677905cead610f0ada827e9cba8             2551 main/binary-all/Packages
+ 325d9af0988617a84b1a1f00f423e1e4             1266 main/binary-all/Packages.gz
+ 6ecf7ddadc8988ae6406f7c42891a7c5             1344 main/binary-all/Packages.xz
+ 8e7ea21186a1b113ddae9372e718063b             8011 main/dep11/Components-all.yml
+ 6f673d7dce3410720c7b0cdcd2ab85fa             2924 main/dep11/Components-all.yml.gz
 SHA256:
- f5d9c5a64afa18a164c34975592f7cdb9dd307c87931eb1d9a8b8318ac24e9c3             2551 main/binary-all/Packages
- 3b3999db765d69d94b83622778509f9e79e597a2837957d466c426c6b5eccade             1268 main/binary-all/Packages.gz
- fcc1d7e0006812d02d67b90c5aedbd314314fe81a2a1db4b980e9aef48bb990d             1336 main/binary-all/Packages.xz
- 023f7db8a2d7ffe612df689b7fc2c57dd7c2c5e8868c42fd902b1c3f4dc00a68             7702 main/dep11/Components-all.yml
- 079f9375cd4caecf3faf1303ac38c91add21dc581aafae6d661103431febcf8f             2766 main/dep11/Components-all.yml.gz
+ 376b81d73329e2dce2339d58ff0e3d9cd5917c11ef4d25a27b451f0f15273e95             2551 main/binary-all/Packages
+ c47a7a2125337094063f8f0d33b292ac9407c3a333def86d6b0eeb72720f3c1c             1266 main/binary-all/Packages.gz
+ feba74a63c12bc16f92b781873122b50851e1de21e64375bb9ad29be2f6463ed             1344 main/binary-all/Packages.xz
+ a9445d2667b208ffe7a8dde720673b5ee86ad74295421081efa67f9f9181cf0a             8011 main/dep11/Components-all.yml
+ 51f98675b3c18a7d73393f35e73ec5e83af7be0a70e7074a4732cb6eb7ef87b4             2924 main/dep11/Components-all.yml.gz
