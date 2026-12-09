@@ -1,7 +1,7 @@
 """Actualización de AyusOS: gestión de canales, versiones y migración."""
 
+import hashlib
 import json
-import os
 import re
 import subprocess
 from pathlib import Path
@@ -9,6 +9,51 @@ from pathlib import Path
 AYUSOS_RELEASE_PATH = Path("/etc/ayusos-release")
 AYUSOS_REPO_SOURCES = Path("/etc/apt/sources.list.d/ayusos.sources")
 AYUSOS_KEYRING = Path("/usr/share/keyrings/ayusos-archive.gpg")
+
+# Entorno mínimo para APT, como en el helper principal (LC_ALL=C para que
+# la salida de apt-get sea estable y se pueda analizar).
+_APT_ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"}
+_APT_ENV_INSTALL = {**_APT_ENV, "DEBIAN_FRONTEND": "noninteractive"}
+
+
+def _huella_plan(salida: str) -> str:
+    """Huella SHA-256 del plan APT (líneas Inst/Remv/Purg), igual que
+    huella_plan_apt() del helper principal."""
+    lineas = [line for line in salida.splitlines()
+              if re.match(r"^(Inst|Remv|Purg) ", line)]
+    return hashlib.sha256("".join(line + "\n" for line in lineas).encode("utf-8")).hexdigest()
+
+
+def _version_objetivo(salida: str) -> str | None:
+    """Versión destino de ayusos-release según la simulación."""
+    match = re.search(r"^Inst ayusos-release \[[^\]]*\] \(([^ )]+)", salida, re.MULTILINE)
+    return match.group(1) if match else None
+
+
+def _simular_actualizacion() -> tuple[bool, str, str | None, str]:
+    """Simula la actualización con la disciplina del helper principal:
+    `apt-get -s --no-remove install --only-upgrade ayusos-release`.
+
+    Returns (ok, huella_plan, version_objetivo, mensaje).
+    Falla cerrado si no se puede simular o si el plan propone eliminar
+    paquetes.
+    """
+    try:
+        result = subprocess.run(
+            ["apt-get", "-s", "--no-remove", "install", "--only-upgrade", "ayusos-release"],
+            capture_output=True, text=True, timeout=60, env=_APT_ENV,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, "", None, f"No se pudo simular la actualización: {exc}"
+    if result.returncode != 0:
+        detalle = (result.stderr or result.stdout or "").strip()
+        mensaje = "No se pudo simular la actualización."
+        if detalle:
+            mensaje += f" {detalle[:300]}"
+        return False, "", None, mensaje
+    if re.search(r"^(Remv|Purg) ", result.stdout, re.MULTILINE):
+        return False, "", None, "La actualización propone eliminar paquetes y se ha bloqueado."
+    return True, _huella_plan(result.stdout), _version_objetivo(result.stdout), ""
 
 
 def get_current_version() -> str:
@@ -40,17 +85,36 @@ def get_current_channel() -> str:
 
 
 def get_available_versions(channel: str) -> list[dict[str, str]]:
-    """Obtiene versiones disponibles desde el repositorio AyusOS."""
-    # En producción: consultar API GitHub releases o repo APT
-    # Por ahora: simulación
-    return []
+    """Obtiene versiones disponibles desde el repositorio AyusOS.
+
+    Usa los índices APT locales y solo acepta versiones de orígenes
+    firmados de AyusOS, como check_updates(). Si el canal pedido no es
+    el configurado, no hay versiones disponibles de ese canal.
+    """
+    if channel != get_current_channel():
+        return []
+    if not AYUSOS_REPO_SOURCES.is_file():
+        return []
+    import apt
+    import apt_pkg
+    from functools import cmp_to_key
+
+    try:
+        package = apt.Cache()["ayusos-release"]
+    except (KeyError, OSError, SystemError):
+        return []
+    trusted = []
+    for version in package.versions:
+        origins = [origin for origin in version.origins if origin.archive != "now"]
+        if origins and all(origin.trusted and origin.origin == "AyusOS" for origin in origins):
+            trusted.append(version.version)
+    trusted.sort(key=cmp_to_key(apt_pkg.version_compare))
+    return [{"version": version, "channel": channel} for version in trusted]
 
 
 def check_updates() -> tuple[bool, str | None, str | None]:
     """Comprueba el candidato del repositorio firmado usando índices APT locales."""
     current = get_current_version()
-    if os.environ.get("AIO_TEST_AYUSOS_UPDATE"):
-        return True, current, "1.5.3"
     if not AYUSOS_REPO_SOURCES.is_file():
         raise RuntimeError("No está configurado el repositorio de AyusOS.")
     import apt
@@ -90,31 +154,48 @@ def perform_update(channel: str = None, dry_run: bool = False) -> tuple[bool, st
     if not AYUSOS_REPO_SOURCES.exists():
         return False, "Falta configuración del repositorio AyusOS"
 
-    if dry_run:
-        # Simular: mostrar qué paquetes se actualizarían
-        try:
-            result = subprocess.run(
-                ["apt-get", "-s", "install", "--only-upgrade", "ayusos-release"],
-                capture_output=True, text=True, timeout=30,
-                env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
-            )
-            if result.returncode == 0 and "ayusos-release" in result.stdout:
-                return True, f"Simulación: se actualizaría ayusos-release a {channel}"
-            return True, f"Simulación: actualización a {channel} (sin cambios detectados)"
-        except (OSError, subprocess.SubprocessError):
-            return True, f"Simulación: actualización a {channel}"
+    # Disciplina APT del helper principal: comprobar el estado de APT
+    # antes de tocar nada; si las dependencias son inconsistentes, no
+    # se inicia la actualización.
+    try:
+        check = subprocess.run(
+            ["apt-get", "check"], capture_output=True, timeout=60, env=_APT_ENV,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, f"No se pudo comprobar el estado de APT: {exc}"
+    if check.returncode != 0:
+        return False, "APT informa de dependencias inconsistentes. No se ha iniciado la actualización."
 
-    # Crear snapshot antes de actualizar (si Timeshift está disponible)
+    if dry_run:
+        # Vista previa con la misma simulación que usará la instalación.
+        ok, huella, objetivo, mensaje = _simular_actualizacion()
+        if not ok:
+            return False, mensaje
+        if objetivo:
+            return True, (f"Simulación: se actualizaría ayusos-release a {objetivo} "
+                          f"(plan APT {huella[:12]}, sin eliminaciones)")
+        return True, f"Simulación: sin cambios pendientes (plan APT {huella[:12]})"
+
+    # Crear snapshot antes de actualizar (si Timeshift está disponible).
+    # El snapshot es un seguro, no un requisito: si falla se avisa, pero
+    # nunca se afirma que exista un snapshot que no se creó.
     snapshot_created = False
+    snapshot_error = ""
     try:
         if Path("/usr/bin/timeshift").exists():
-            subprocess.run(
+            snap = subprocess.run(
                 ["timeshift", "--create", "--comments", "Pre-update AyusOS", "--tags", "O"],
                 capture_output=True, timeout=120,
             )
-            snapshot_created = True
-    except (OSError, subprocess.SubprocessError):
-        pass
+            if snap.returncode == 0:
+                snapshot_created = True
+            else:
+                err = snap.stderr or b""
+                if isinstance(err, bytes):
+                    err = err.decode(errors="replace")
+                snapshot_error = str(err).strip()
+    except (OSError, subprocess.SubprocessError) as exc:
+        snapshot_error = str(exc)
 
     old_version = get_current_version()
 
@@ -122,19 +203,38 @@ def perform_update(channel: str = None, dry_run: bool = False) -> tuple[bool, st
         # Actualizar índices APT
         subprocess.run(
             ["apt-get", "update"],
-            check=True, capture_output=True, timeout=60,
-            env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
+            check=True, capture_output=True, timeout=60, env=_APT_ENV,
         )
 
-        # Instalar/actualizar ayusos-release
+        # Simular el plan sobre los índices recién actualizados y
+        # rechazarlo si propone eliminaciones.
+        ok, huella, objetivo, mensaje = _simular_actualizacion()
+        if not ok:
+            return False, mensaje
+
+        # El plan no puede cambiar entre la simulación y la instalación:
+        # se vuelve a simular justo antes de instalar y se exige la misma
+        # huella, como hace el helper principal con el plan aprobado.
+        ok, huella2, _, mensaje = _simular_actualizacion()
+        if not ok:
+            return False, mensaje
+        if huella2 != huella:
+            return False, "El plan APT ha cambiado. Repite las comprobaciones antes de actualizar."
+
+        # Instalar/actualizar ayusos-release sin permitir eliminaciones.
         subprocess.run(
-            ["apt-get", "install", "-y", "--only-upgrade", "ayusos-release"],
-            check=True, capture_output=True, timeout=120,
-            env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C", "DEBIAN_FRONTEND": "noninteractive"},
+            ["apt-get", "install", "-y", "--no-remove", "--only-upgrade", "ayusos-release"],
+            check=True, capture_output=True, timeout=300, env=_APT_ENV_INSTALL,
         )
 
         # Verificar nueva versión y migrar configuración si procede
         new_version = get_current_version()
+        version_warning = ""
+        if objetivo and new_version != objetivo:
+            if new_version == old_version:
+                return False, (f"La instalación terminó pero la versión sigue siendo "
+                               f"{old_version} (se esperaba {objetivo}).")
+            version_warning = f" (aviso: versión instalada {new_version}, prevista {objetivo})"
         if old_version != new_version:
             migrate_config(old_version, new_version)
 
@@ -147,9 +247,13 @@ def perform_update(channel: str = None, dry_run: bool = False) -> tuple[bool, st
         except (OSError, subprocess.SubprocessError):
             pass
 
-        msg = f"AyusOS actualizado a {new_version}"
+        msg = f"AyusOS actualizado a {new_version} (plan APT {huella[:12]}, sin eliminaciones)"
+        if version_warning:
+            msg += version_warning
         if snapshot_created:
             msg += " (snapshot creado antes de actualizar)"
+        elif snapshot_error:
+            msg += f" (aviso: no se pudo crear el snapshot: {snapshot_error[:200]})"
         return True, msg
 
     except subprocess.CalledProcessError as e:
@@ -160,8 +264,12 @@ def perform_update(channel: str = None, dry_run: bool = False) -> tuple[bool, st
 
 
 def migrate_config(old_version: str, new_version: str) -> bool:
-    """Migra configuración entre versiones."""
-    # TODO: Implementar migraciones específicas por versión
+    """Migra configuración entre versiones.
+
+    De momento no hay migraciones definidas entre ninguna versión: la
+    configuración es compatible y no hay nada que migrar. Cuando aparezca
+    una migración específica, se añadirá aquí por versión.
+    """
     return True
 
 
