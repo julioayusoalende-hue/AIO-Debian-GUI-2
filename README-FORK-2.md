@@ -10,7 +10,7 @@ para probar mejoras sin comprometer la app original que ya funciona.
 
 ## Qué cambia respecto a la original
 
-| | Original 1.6.19 | Fork 2.0.2 |
+| | Original 1.6.19 | Fork 2.0.3 |
 |---|---|---|
 | Paquete | `aio-debian-gui` | `aio-debian-gui-2` |
 | Binario | `aio-debian-gui` | `aio-debian-gui-2` |
@@ -83,9 +83,9 @@ de pruebas o una VM antes que en el sistema principal:
 ```bash
 cd ~/workspace/aio-debian-gui-2
 ./scripts/build-deb.sh
-# Revisar dist/aio-debian-gui-2_2.0.2_all.deb
+# Revisar dist/aio-debian-gui-2_2.0.3_all.deb
 # Instalar solo en pruebas:
-sudo dpkg -i dist/aio-debian-gui-2_2.0.2_all.deb
+sudo dpkg -i dist/aio-debian-gui-2_2.0.3_all.deb
 aio-debian-gui-2
 ```
 

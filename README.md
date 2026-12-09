@@ -80,6 +80,10 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 | **Terminal** | Usar Bash, consultar la salida de mantenimiento, copiar y pegar, y aplicar o restaurar el diseño incluido de Fastfetch. |
 | **Preferencias** | Elegir español, inglés, francés o chino, apariencia clara u oscura y una interfaz simple. |
 
+### Lo nuevo en la 2.0.3
+
+- La extensión AyusOS se instala en la ruta del fork (`/usr/lib/aio-debian-gui-2/extensions/ayusos/`), así que la GUI del fork la descubre sin depender del paquete original. En un Debian normal se descubre pero no se activa; las pestañas AyusOS solo aparecen en AyusOS.
+
 ### Lo nuevo en la 2.0.2
 
 - La copia de la clave del navegador por Secret Service ya no viaja en texto plano: sesión cifrada con Diffie-Hellman y AES-128-CBC. Si el llavero no soporta la sesión cifrada, la operación falla en vez de enviar la clave sin cifrar.
@@ -102,7 +106,7 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ### Versión estable
 
-**Recomendada para el uso habitual.** La última estable publicada es **2.0.2**, disponible como paquete **DEB**, junto con `SHA256SUMS` y `SHA256SUMS.sig`.
+**Recomendada para el uso habitual.** La última estable publicada es **2.0.3**, disponible como paquete **DEB**, junto con `SHA256SUMS` y `SHA256SUMS.sig`.
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest)**
 
@@ -135,10 +139,10 @@ sudo apt install -y aio-debian-gui-2
 
 Abre la [última release estable](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest) y descarga el archivo `.deb`. Abre un terminal en la carpeta donde lo guardaste.
 
-Para la versión 2.0.2:
+Para la versión 2.0.3:
 
 ```bash
-sudo apt install ./aio-debian-gui-2_2.0.2_all.deb
+sudo apt install ./aio-debian-gui-2_2.0.3_all.deb
 ```
 
 APT instala las dependencias y el paquete configura el repositorio firmado del proyecto para futuras actualizaciones.
