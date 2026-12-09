@@ -145,7 +145,7 @@ jobs:
             dpkg -l aio-debian-gui-2 | grep '^ii' &&
             dpkg -l ayusos-control-center | grep '^ii' &&
             /usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper --version &&
-            test -f /usr/lib/aio-debian-gui-2/extensions/ayusos/pages.py &&
+            test -f /usr/lib/aio-debian-gui/extensions/ayusos/pages.py &&
             test -f /usr/lib/aio-debian-gui-2/aio-grub-settings &&
             test -f /usr/lib/aio-debian-gui-2/aio-apt-sources-backup &&
             test -f /usr/share/polkit-1/actions/es.aiodebian.gui2.policy &&
@@ -181,7 +181,7 @@ jobs:
             ! dpkg -l aio-debian-gui-2 2>/dev/null | grep '^ii' &&
             ! dpkg -l ayusos-control-center 2>/dev/null | grep '^ii' &&
             ! test -f /usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper &&
-            ! test -f /usr/lib/aio-debian-gui-2/extensions/ayusos/pages.py &&
+            ! test -f /usr/lib/aio-debian-gui/extensions/ayusos/pages.py &&
             ! test -f /usr/share/polkit-1/actions/es.aiodebian.gui2.policy
           "
 
