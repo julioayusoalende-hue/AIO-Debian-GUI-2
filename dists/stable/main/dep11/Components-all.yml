@@ -156,16 +156,16 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 2.0.1
+- version: 2.0.2
   type: stable
   unix-timestamp: 1796774400
   description:
     C: >-
-      <ul><li>AyusOS (ayusos_update.py, extensión AyusOS): la actualización ahora</li><li>sigue la disciplina APT del núcleo:
-      comprueba el estado de APT, simula</li><li>con --no-remove, bloquea el plan si propone eliminaciones, exige que</li><li>la
-      huella del plan no cambie entre la simulación y la instalación,</li><li>instala con --no-remove y verifica la versión
-      instalada. El snapshot</li><li>de Timeshift solo se da por creado si Timeshift termina bien, y se</li><li>eliminó el
-      gancho de pruebas AIO_TEST_AYUSOS_UPDATE.</li></ul>
+      <ul><li>Secret Service (browser_secrets.py): la copia de la clave del</li><li>navegador ya no viaja en texto plano por
+      el bus de sesión. La sesión</li><li>ahora es cifrada (dh-ietf1024-sha256-aes128-cbc-pkcs7): intercambio</li><li>Diffie-Hellman
+      en el grupo MODP de 1024 bits (RFC 2409), clave AES-128</li><li>derivada con HKDF-SHA256 y AES-128-CBC con relleno PKCS#7
+      e IV aleatorio</li><li>por secreto. Sin soporte DH en el llavero, la operación falla en vez de</li><li>enviar la clave
+      sin cifrar.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none
