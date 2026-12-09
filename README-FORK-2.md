@@ -3,9 +3,10 @@
 Fork separado de **AiO Debian GUI 1.6.19**, creado el 2026-12-09 por Julio
 para probar mejoras sin comprometer la app original que ya funciona.
 
-**La app original no se toca.** Este fork vive solo en
-`~/workspace/aio-debian-gui-2` y, cuando se publique, en el repo
-`julioayusoalende-hue/AIO-Debian-GUI-2` (aún no creado en GitHub).
+**La app original no se toca.** Este fork vive en
+`~/workspace/aio-debian-gui-2` y en el repo
+`julioayusoalende-hue/AIO-Debian-GUI-2`, publicado en GitHub el
+2026-12-09: https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2
 
 ## Qué cambia respecto a la original
 
@@ -19,7 +20,7 @@ para probar mejoras sin comprometer la app original que ya funciona.
 | Polkit | `es.aiodebian.gui.*` | `es.aiodebian.gui2.*` |
 | Servicio systemd | `aio-debian-gui-maintenance@.service` | `aio-debian-gui-2-maintenance@.service` |
 | Llavero GPG | `/usr/share/keyrings/aio-debian-gui.gpg` | `/usr/share/keyrings/aio-debian-gui-2.gpg` |
-| Repo APT / releases | `AIO-Debian-GUI` | `AIO-Debian-GUI-2` (aún no existe) |
+| Repo APT / releases | `AIO-Debian-GUI` | `AIO-Debian-GUI-2` (publicado el 2026-12-09) |
 
 Co-instalable con la original: no entra en conflicto con
 `aio-debian-gui` ni rompe `ayusos-control-center`. Los 4 archivos
@@ -75,17 +76,19 @@ aio-debian-gui-2
 ```
 
 - La original sigue siendo `aio-debian-gui` y se puede seguir usando.
-- La fuente APT del fork apunta a `AIO-Debian-GUI-2`, que aún no
-  existe: hasta que se publique ese repo, `apt update` dará error
+- La fuente APT del fork apunta a `AIO-Debian-GUI-2`, que ya está
+  publicado en GitHub pero aún no sirve un repo APT: hasta que se
+  publique ese repo APT, `apt update` dará error
   solo para esa fuente. Si molesta durante las pruebas, desactiva
   temporalmente `/etc/apt/sources.list.d/aio-debian-gui-2.sources`.
 - Para desinstalar el fork sin tocar la original:
   `sudo apt remove aio-debian-gui-2`
 
-## Publicarlo en GitHub (pendiente, decisión de Julio)
+## Publicación en GitHub (repo publicado el 2026-12-09)
 
-1. Crear en GitHub el repo `AIO-Debian-GUI-2` (vacío).
-2. Subir este fork y crear la release v2.0.0.
+1. ~~Crear en GitHub el repo `AIO-Debian-GUI-2` (vacío)~~ — hecho,
+   y el fork está subido en `main` con los workflows incluidos.
+2. Crear la release v2.0.0 (pendiente: necesita la clave GPG de firma).
 3. Configurar en ese repo los secretos `GPG_PRIVATE_KEY` y
    `GPG_KEY_ID` para firmar `SHA256SUMS`.
 4. Publicar el repo APT del fork cuando esté listo.
