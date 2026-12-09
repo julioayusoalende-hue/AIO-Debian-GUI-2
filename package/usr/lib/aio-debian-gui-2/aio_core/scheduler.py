@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from html import escape
 from pathlib import Path
 
-VERSION = '2.0.0'
+VERSION = '2.0.1'
 
 
 HOST_PROTOCOL = 1

@@ -1,5 +1,15 @@
 # Cambios
 
+## 2.0.1
+
+- AyusOS (`ayusos_update.py`, extensión AyusOS): la actualización ahora
+  sigue la disciplina APT del núcleo: comprueba el estado de APT, simula
+  con `--no-remove`, bloquea el plan si propone eliminaciones, exige que
+  la huella del plan no cambie entre la simulación y la instalación,
+  instala con `--no-remove` y verifica la versión instalada. El snapshot
+  de Timeshift solo se da por creado si Timeshift termina bien, y se
+  eliminó el gancho de pruebas `AIO_TEST_AYUSOS_UPDATE`.
+
 ## 2.0.0
 
 AiO Debian GUI 2 (fork de pruebas, basado en 1.6.19)
@@ -21,13 +31,6 @@ Paquete `aio-debian-gui-2`, binario `aio-debian-gui-2`, config en
 - La autoactualización apunta al repo del fork
   `julioayusoalende-hue/AIO-Debian-GUI-2`: release v2.0.0 publicada y
   repo APT activo en GitHub Pages.
-- AyusOS (`ayusos_update.py`, extensión AyusOS): la actualización ahora
-  sigue la disciplina APT del núcleo: comprueba el estado de APT, simula
-  con `--no-remove`, bloquea el plan si propone eliminaciones, exige que
-  la huella del plan no cambie entre la simulación y la instalación,
-  instala con `--no-remove` y verifica la versión instalada. El snapshot
-  de Timeshift solo se da por creado si Timeshift termina bien, y se
-  eliminó el gancho de pruebas `AIO_TEST_AYUSOS_UPDATE`.
 - Pendiente en este fork: la sesión Secret Service en texto plano en
   `browser_secrets.py`.
 
