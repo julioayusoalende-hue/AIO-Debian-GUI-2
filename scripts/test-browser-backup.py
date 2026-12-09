@@ -2,6 +2,8 @@
 """Isolated browser/Secret Service fixtures; never access real browser data."""
 import base64
 import copy
+import hashlib
+import hmac
 import json
 import os
 import shutil
@@ -26,6 +28,43 @@ def key(value=b"test-browser-key", application="chromium"):
     return {"attributes": {"application": application,
                            "xdg:schema": "chrome_libsecret_os_crypt_password_v2"},
             "value": base64.b64encode(value).decode("ascii")}
+
+
+def hkdf_sha256(ikm, length=16):
+    """Independent HKDF-SHA256 (RFC 5869), no salt, no info."""
+    prk = hmac.new(bytes(32), ikm, hashlib.sha256).digest()
+    out, block, counter = b"", b"", 1
+    while len(out) < length:
+        block = hmac.new(prk, block + bytes([counter]), hashlib.sha256).digest()
+        out += block
+        counter += 1
+    return out[:length]
+
+
+# Fixed DH keypairs so the tests can derive the session key independently
+# of the code under test. The client keypair is injected by patching
+# browser_secrets._dh_keypair; the server keypair is served by the mock.
+CLIENT_PRIVATE = 123456789012345678901234567890
+SERVER_PRIVATE = 987654321098765432109876543210
+
+
+def dh_server_public():
+    return pow(browser_secrets.DH_GENERATOR, SERVER_PRIVATE,
+               browser_secrets.DH_PRIME).to_bytes(128, "big")
+
+
+def dh_session_key():
+    """AES key the test expects, derived independently from the DH exchange."""
+    server_public = int.from_bytes(dh_server_public(), "big")
+    shared = pow(server_public, CLIENT_PRIVATE, browser_secrets.DH_PRIME)
+    minimal = shared.to_bytes((shared.bit_length() + 7) // 8, "big")
+    return hkdf_sha256(minimal)
+
+
+def dh_client_keypair():
+    return (CLIENT_PRIVATE,
+            pow(browser_secrets.DH_GENERATOR, CLIENT_PRIVATE,
+                browser_secrets.DH_PRIME).to_bytes(128, "big"))
 
 
 class MemoryKeyring:
@@ -293,54 +332,74 @@ class BrowserBackupTests(unittest.TestCase):
         from gi.repository import Gio, GLib
         session, item = "/session/test", "/collection/test/item"
         record = key()
+        aes_key = dh_session_key()
+        iv, ciphertext = browser_secrets._aes_cbc_encrypt(aes_key, b"test-browser-key")
         connection = Mock()
         connection.call_sync.side_effect = [
-            GLib.Variant("(vo)", (GLib.Variant("s", ""), session)),
+            GLib.Variant("(vo)", (GLib.Variant("ay", dh_server_public()), session)),
             GLib.Variant("(aoao)", ([item], [])),
             GLib.Variant("(a{sv})", ({"Attributes": GLib.Variant("a{ss}", record["attributes"])},)),
-            GLib.Variant("((oayays))", ((session, b"", b"test-browser-key", "text/plain"),)),
+            GLib.Variant("((oayays))", ((session, iv, ciphertext, "text/plain"),)),
             GLib.Variant("(aoao)", ([item], [])),
             GLib.Variant("(a{sv})", ({"Attributes": GLib.Variant("a{ss}", record["attributes"])},)),
             GLib.Variant("(o)", ("/collection/test",)),
             GLib.Variant("()", ()),
             GLib.Variant("()", ()),
         ]
-        with patch.object(Gio, "bus_get_sync", return_value=connection), browser_secrets.SecretService() as service:
+        with patch.object(Gio, "bus_get_sync", return_value=connection), \
+                patch.object(browser_secrets, "_dh_keypair", return_value=dh_client_keypair()), \
+                browser_secrets.SecretService() as service:
             self.assertEqual(service.export("chromium"), [record])
             service.import_keys("chromium", [record])
         calls = connection.call_sync.call_args_list
+        algorithm, client_public = calls[0].args[4].unpack()
+        self.assertEqual(algorithm, browser_secrets.ALGORITHM)
+        self.assertEqual(len(bytes(client_public)), 128)
         self.assertEqual(calls[1].args[4].unpack(), ({"application": "chromium"},))
         self.assertEqual(calls[7].args[3], "SetSecret")
-        self.assertEqual(bytes(calls[7].args[4].unpack()[0][2]), b"test-browser-key")
+        secret = calls[7].args[4].unpack()[0]
+        wire_iv, wire_value = bytes(secret[1]), bytes(secret[2])
+        self.assertEqual(len(wire_iv), 16)
+        self.assertNotEqual(wire_value, b"test-browser-key")
+        self.assertEqual(len(wire_value) % 16, 0)
+        self.assertEqual(browser_secrets._aes_cbc_decrypt(aes_key, wire_iv, wire_value),
+                         b"test-browser-key")
 
     def test_secret_service_creates_browser_key_in_default_collection(self):
         from gi.repository import Gio, GLib
+        aes_key = dh_session_key()
         connection = Mock()
         connection.call_sync.side_effect = [
-            GLib.Variant("(vo)", (GLib.Variant("s", ""), "/session/test")),
+            GLib.Variant("(vo)", (GLib.Variant("ay", dh_server_public()), "/session/test")),
             GLib.Variant("(aoao)", ([], [])),
             GLib.Variant("(o)", ("/collection/default",)),
             GLib.Variant("(oo)", ("/item/new", "/")),
             GLib.Variant("()", ()),
         ]
-        with patch.object(Gio, "bus_get_sync", return_value=connection), browser_secrets.SecretService() as service:
+        with patch.object(Gio, "bus_get_sync", return_value=connection), \
+                patch.object(browser_secrets, "_dh_keypair", return_value=dh_client_keypair()), \
+                browser_secrets.SecretService() as service:
             service.import_keys("chromium", [key()])
         call = connection.call_sync.call_args_list[3]
         self.assertEqual(call.args[1:4], ("/collection/default", "org.freedesktop.Secret.Collection", "CreateItem"))
         props, secret, replace = call.args[4].unpack()
         self.assertEqual(props["org.freedesktop.Secret.Item.Attributes"], key()["attributes"])
-        self.assertEqual(bytes(secret[2]), b"test-browser-key")
+        self.assertEqual(len(bytes(secret[1])), 16)
+        self.assertNotEqual(bytes(secret[2]), b"test-browser-key")
+        self.assertEqual(browser_secrets._aes_cbc_decrypt(aes_key, bytes(secret[1]), bytes(secret[2])),
+                         b"test-browser-key")
         self.assertTrue(replace)
 
     def test_locked_keyring_is_not_read_or_replaced(self):
         from gi.repository import Gio, GLib
         connection = Mock()
         connection.call_sync.side_effect = [
-            GLib.Variant("(vo)", (GLib.Variant("s", ""), "/session/test")),
+            GLib.Variant("(vo)", (GLib.Variant("ay", dh_server_public()), "/session/test")),
             GLib.Variant("(aoao)", ([], ["/item/locked"])),
             GLib.Variant("()", ()),
         ]
         with patch.object(Gio, "bus_get_sync", return_value=connection), \
+                patch.object(browser_secrets, "_dh_keypair", return_value=dh_client_keypair()), \
                 browser_secrets.SecretService() as service, \
                 self.assertRaisesRegex(ValueError, "Desbloquea"):
             service.export("chromium")
@@ -357,6 +416,47 @@ class BrowserBackupTests(unittest.TestCase):
         self.out.write_bytes(backup.transform(plain.read_bytes(), self.password))
         with self.assertRaises(ValueError):
             backup.read(self.out, self.password)
+
+
+class SecretServiceCryptoTests(unittest.TestCase):
+    """Pin the DH session crypto to public vectors; never touch a real keyring."""
+
+    def test_aes_128_matches_fips_197(self):
+        key = bytes.fromhex("000102030405060708090a0b0c0d0e0f")
+        plain = bytes.fromhex("00112233445566778899aabbccddeeff")
+        ciphertext = bytes.fromhex("69c4e0d86a7b0430d8cdb78070b4c55a")
+        round_keys = browser_secrets._expand_key(key)
+        self.assertEqual(browser_secrets._aes_encrypt_block(round_keys, plain), ciphertext)
+        self.assertEqual(browser_secrets._aes_decrypt_block(round_keys, ciphertext), plain)
+
+    def test_hkdf_matches_rfc_5869_case_3(self):
+        # IKM 0x0b * 22, salt and info empty, L=42.
+        self.assertEqual(
+            browser_secrets._hkdf_sha256(b"\x0b" * 22, 42).hex(),
+            "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8")
+
+    def test_cbc_round_trip_and_tamper_detection(self):
+        for size in (0, 1, 15, 16, 17, 32, 100):
+            key = os.urandom(16)
+            value = os.urandom(size)
+            iv, ciphertext = browser_secrets._aes_cbc_encrypt(key, value)
+            self.assertEqual(len(iv), 16)
+            self.assertEqual(len(ciphertext) % 16, 0)
+            self.assertEqual(browser_secrets._aes_cbc_decrypt(key, iv, ciphertext), value)
+            with self.assertRaises(ValueError):
+                browser_secrets._aes_cbc_decrypt(key, iv, ciphertext[:-1] + bytes([ciphertext[-1] ^ 1]))
+
+    def test_dh_derivation_matches_independent_hkdf(self):
+        self.assertEqual(browser_secrets._derive_keys(
+            pow(int.from_bytes(dh_server_public(), "big"), CLIENT_PRIVATE,
+                browser_secrets.DH_PRIME))[0], dh_session_key())
+
+    def test_dh_fallback_key_decrypts_spec_encoding(self):
+        keys = browser_secrets._derive_keys(2 ** 512)
+        self.assertEqual(len(keys), 2)
+        iv, ciphertext = browser_secrets._aes_cbc_encrypt(keys[1], b"test-browser-key")
+        self.assertEqual(browser_secrets._aes_cbc_decrypt(keys[1], iv, ciphertext),
+                         b"test-browser-key")
 
 
 if __name__ == "__main__":

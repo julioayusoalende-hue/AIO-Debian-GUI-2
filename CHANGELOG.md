@@ -1,5 +1,15 @@
 # Cambios
 
+## 2.0.2
+
+- Secret Service (`browser_secrets.py`): la copia de la clave del
+  navegador ya no viaja en texto plano por el bus de sesión. La sesión
+  ahora es cifrada (`dh-ietf1024-sha256-aes128-cbc-pkcs7`): intercambio
+  Diffie-Hellman en el grupo MODP de 1024 bits (RFC 2409), clave AES-128
+  derivada con HKDF-SHA256 y AES-128-CBC con relleno PKCS#7 e IV aleatorio
+  por secreto. Sin soporte DH en el llavero, la operación falla en vez de
+  enviar la clave sin cifrar.
+
 ## 2.0.1
 
 - AyusOS (`ayusos_update.py`, extensión AyusOS): la actualización ahora

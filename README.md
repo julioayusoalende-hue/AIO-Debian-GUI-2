@@ -80,6 +80,10 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 | **Terminal** | Usar Bash, consultar la salida de mantenimiento, copiar y pegar, y aplicar o restaurar el diseño incluido de Fastfetch. |
 | **Preferencias** | Elegir español, inglés, francés o chino, apariencia clara u oscura y una interfaz simple. |
 
+### Lo nuevo en la 2.0.2
+
+- La copia de la clave del navegador por Secret Service ya no viaja en texto plano: sesión cifrada con Diffie-Hellman y AES-128-CBC. Si el llavero no soporta la sesión cifrada, la operación falla en vez de enviar la clave sin cifrar.
+
 ### Lo nuevo en la 2.0.1
 
 - La actualización de AyusOS (`ayusos_update.py`) sigue la disciplina APT del núcleo: comprobación de APT, simulación con `--no-remove`, bloqueo de planes que propongan eliminaciones, huella del plan verificada antes de instalar y verificación de la versión instalada.

@@ -50,6 +50,14 @@ no duplica la entrada de GRUB si la original ya está instalada.
    verificada. Se abre la página de releases y se avisa de comprobar
    el `.sha256` publicado antes de ejecutarla.
 
+4. **Secret Service cifrado**: la clave del navegador ya no viaja en
+   texto plano por el bus de sesión (`browser_secrets.py`). La sesión es
+   `dh-ietf1024-sha256-aes128-cbc-pkcs7` (Diffie-Hellman RFC 2409,
+   HKDF-SHA256, AES-128-CBC con PKCS#7), con la codificación mínima del
+   secreto compartido (gnome-keyring/libsecret) y la de 128 bytes de la
+   especificación como alternativa al descifrar. Sin soporte DH, la
+   operación falla en vez de enviar la clave sin cifrar.
+
 ## Lo que NO se ha tocado en este fork
 
 - `ayusos-control-center/`: se deja como en la original. La mejora de
@@ -57,10 +65,6 @@ no duplica la entrada de GRUB si la original ya está instalada.
   previa, comprobar el retorno de Timeshift y quitar el gancho de test
   `AIO_TEST_AYUSOS_UPDATE`) ya está aplicada (commit `97bb449`, en
   `main`).
-- La sesión Secret Service en texto plano (`browser_secrets.py`,
-  `OpenSession("plain", …)`): cambiarla a una sesión cifrada DH
-  exige rehacer cómo se descifran los secretos; se deja pendiente
-  para no romper la copia de contraseñas del navegador sin probarlo.
 
 ## Cómo probarlo sin tocar la original
 
