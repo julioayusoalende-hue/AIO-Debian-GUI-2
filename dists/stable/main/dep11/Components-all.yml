@@ -156,15 +156,17 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 2.0.3
+- version: 2.0.4
   type: stable
   unix-timestamp: 1796774400
   description:
     C: >-
-      <ul><li>Extensión AyusOS: se instala en</li><li>/usr/lib/aio-debian-gui-2/extensions/ayusos/ (antes en la ruta</li><li>original),
-      así que la GUI del fork la descubre sin depender del</li><li>paquete original. Los tests cubren el descubrimiento real
-      con</li><li>AIO_EXTENSIONS_DIR. La detección de AyusOS no cambia: en un Debian</li><li>normal la extensión se descubre
-      pero no se activa.</li></ul>
+      <ul><li>Ghostty: la AppImage se descarga y se verifica automáticamente</li><li>antes de abrirla. El publicador no publica
+      .sha256; cada release</li><li>trae la AppImage y su .zsync, cuya cabecera trae el SHA-1 del</li><li>archivo completo.
+      AiO descarga el .zsync, comprueba nombre y</li><li>longitud, descarga la AppImage calculando su SHA-1 y solo la guarda</li><li>(ejecutable,
+      en Descargas) y la abre si el hash coincide. Si algo</li><li>no cuadra, se descarta la descarga y no se abre nada.</li><li>Control-center
+      del fork: todas las referencias internas a la app</li><li>original (helper, scheduler, configuración de usuario, schedules,</li><li>passwordless,
+      binario e icono) apuntan ahora a las rutas -2, así</li><li>que probar el fork ya no toca el estado de la original.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none

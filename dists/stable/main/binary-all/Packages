@@ -1,18 +1,18 @@
 Package: aio-debian-gui-2
-Version: 1:2.0.3
+Version: 1:2.0.4
 Architecture: all
 Maintainer: Julio Ayuso <epdc@msn.com>
-Installed-Size: 2364
+Installed-Size: 2372
 Depends: bash, apt, ca-certificates, libglib2.0-bin, dconf-cli, coreutils, diffutils, grep, sed, util-linux, pciutils, libnotify-bin, needrestart, python3, python3-apt, python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-vte-2.91, librsvg2-common, pkexec | policykit-1, flatpak
 Recommends: systemd-timesyncd | time-daemon, fwupd, gnupg
 Conflicts: aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-2-host
 Replaces: aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-2-host
 Provides: aio-debian-gui-2-software-manager
-Filename: pool/main/a/aio-debian-gui-2/aio-debian-gui-2_2.0.3_all.deb
-Size: 1409276
-MD5sum: 0ce2608c804157a130fb7641598f4381
-SHA1: 25441dfaf4b8abbded51920839dd4f761a538f57
-SHA256: 259c03fc62ef03fe8f52ae1e2292b03120bd9b395f343a3b8f5d07f8e0caba59
+Filename: pool/main/a/aio-debian-gui-2/aio-debian-gui-2_2.0.4_all.deb
+Size: 1410660
+MD5sum: ed873694817c2abf908e1023a4d62239
+SHA1: da7b852751f741a94b92710a6dd65de630284c60
+SHA256: c6429597adf6e3b4f5ee0f5a0ae808fc83052b8b6a212f2fadf78aff5204322b
 Section: admin
 Priority: optional
 Homepage: https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2
@@ -26,23 +26,23 @@ Description: Interfaz gráfica de mantenimiento y configuración para Debian y U
  Este paquete configura el repositorio APT de AiO Debian GUI 2.
 
 Package: ayusos-control-center
-Version: 2.0.3
+Version: 2.0.4
 Architecture: all
 Maintainer: Julio Ayuso <epdc@msn.com>
-Depends: aio-debian-gui-2 (>= 1:2.0.3), aio-debian-gui-2-software-manager, python3, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
+Depends: aio-debian-gui-2 (>= 1:2.0.4), aio-debian-gui-2-software-manager, python3, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
 Recommends: calamares, timeshift
-Filename: pool/main/a/ayusos-control-center/ayusos-control-center_2.0.3_all.deb
-Size: 10777008
-MD5sum: 415e18a7b66b13aab003c2876a179896
-SHA1: 0fe4fc6248e96aff4e2716525c23f3b1d646fa7e
-SHA256: a654da6483e4cfc4e9f9e70533271f05599ef4dae8ffe6c32d8c083aed5f3e1d
+Filename: pool/main/a/ayusos-control-center/ayusos-control-center_2.0.4_all.deb
+Size: 10776976
+MD5sum: 9464360b78c4c196645d6ae53ea9c355
+SHA1: 2616dce834fba5a5221c8692cc3d596ac5731cfe
+SHA256: 83b9b5285bfad294449e943319350fde0936fed54ee592ca84446da938bd6311
 Section: admin
 Priority: optional
 Homepage: https://github.com/julioayusoalende-hue/AyusOS-Linux
-Description: Integración de AyusOS en aio-debian-gui
+Description: Integración de AyusOS en aio-debian-gui-2
  Añade el Centro de Control de AyusOS, onboarding de primer arranque,
  pestañas de actualización, snapshots, diagnósticos y apariencia,
  modo de recuperación, servicios de mantenimiento,
  aplicador de preferencias y el módulo Calamares de configuración inicial.
- El núcleo aio-debian-gui permanece independiente de la distribución.
+ El núcleo aio-debian-gui-2 permanece independiente de la distribución.
 
