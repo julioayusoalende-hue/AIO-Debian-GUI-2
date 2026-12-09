@@ -1,6 +1,8 @@
 # Cambios
 
-## 2.0.0 — AiO Debian GUI 2 (fork de pruebas, basado en 1.6.19)
+## 2.0.0
+
+AiO Debian GUI 2 (fork de pruebas, basado en 1.6.19)
 
 Fork separado para probar mejoras sin tocar la app original 1.6.19.
 Paquete `aio-debian-gui-2`, binario `aio-debian-gui-2`, config en
