@@ -6,12 +6,12 @@ Este documento describe cómo se usan las claves GPG en el proyecto, cómo verif
 
 La clave pública se incluye en el paquete DEB en:
 ```
-/usr/share/keyrings/aio-debian-gui.gpg
+/usr/share/keyrings/aio-debian-gui-2.gpg
 ```
 
 ### Huella digital (fingerprint)
 ```
-<FINGERPRINT_DE_LA_CLAVE>  # Se completa en cada release
+512197AC8B584AABC35B9B551DA24F7883FECFB4  # AiO Debian GUI 2 <epdc@msn.com>, Ed25519, clave de firma de releases creada el 2026-12-09
 ```
 
 ### Obtener la clave

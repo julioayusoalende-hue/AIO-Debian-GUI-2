@@ -14,8 +14,6 @@ import tempfile
 import urllib.request
 
 # Fork AiO Debian GUI 2: no actualizar nunca desde el repo original.
-# Este repo aún no existe en GitHub; hasta que Julio lo cree, la
-# autoactualización por AppImage devolverá "unknown" de forma segura.
 HOMEPAGE = "https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2"
 RELEASE_API = "https://api.github.com/repos/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest"
 MAX_APPIMAGE_SIZE = 256 * 1024 * 1024
@@ -25,8 +23,12 @@ MAX_SIGNATURE_SIZE = 65536
 _KEYRING_SYSTEM = "/usr/share/keyrings/aio-debian-gui-2.gpg"
 _KEYRING_PACKAGE = os.path.normpath(os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
-    "..", "..", "..", "share", "aio-debian-gui-2", "keyrings",
+    "..", "..", "..", "share", "keyrings",
     "aio-debian-gui-2.gpg"))
+
+# Huella de la clave de firma de releases de AiO Debian GUI 2
+# (AiO Debian GUI 2 <epdc@msn.com>, Ed25519, creada el 2026-12-09).
+_SIGNING_KEY_FINGERPRINT = "512197AC8B584AABC35B9B551DA24F7883FECFB4"
 
 
 def _llavero_proyecto():
@@ -39,10 +41,9 @@ def _llavero_proyecto():
 def verificar_firma_sha256sums(url_firma, ruta_sums):
     """Verifica SHA256SUMS con gpgv contra el llavero del proyecto.
 
-    Falla cerrado si falta la firma, gpgv falla o no hay VALIDSIG.
-    El llavero solo contiene la clave del proyecto, así que VALIDSIG
-    basta; si en el futuro se conoce la huella, añadir aquí la
-    comprobación exacta de esa huella.
+    Falla cerrado si falta la firma, gpgv falla, no hay VALIDSIG o la
+    firma no es de la clave de releases de AiO Debian GUI 2
+    (_SIGNING_KEY_FINGERPRINT).
     """
     with tempfile.TemporaryDirectory(prefix="aio-debian-gui-2-gpgv-") as temporal:
         ruta_firma = os.path.join(temporal, "SHA256SUMS.sig")
@@ -61,8 +62,15 @@ def verificar_firma_sha256sums(url_firma, ruta_sums):
         )
         if proc.returncode != 0:
             raise RuntimeError("La firma GPG de SHA256SUMS no es válida.")
-        if "VALIDSIG" not in (proc.stdout or ""):
+        huella = None
+        for linea in (proc.stdout or "").splitlines():
+            if linea.startswith("[GNUPG:] VALIDSIG "):
+                huella = linea.split()[2]
+                break
+        if huella is None:
             raise RuntimeError("SHA256SUMS no tiene una firma GPG válida del proyecto.")
+        if huella != _SIGNING_KEY_FINGERPRINT:
+            raise RuntimeError("La firma GPG no es de la clave de releases de AiO Debian GUI 2.")
 
 # Arquitecturas soportadas para AppImage
 APOYADAS = {
