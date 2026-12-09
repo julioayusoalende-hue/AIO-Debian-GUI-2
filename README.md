@@ -80,6 +80,11 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 | **Terminal** | Usar Bash, consultar la salida de mantenimiento, copiar y pegar, y aplicar o restaurar el diseño incluido de Fastfetch. |
 | **Preferencias** | Elegir español, inglés, francés o chino, apariencia clara u oscura y una interfaz simple. |
 
+### Lo nuevo en la 2.0.4
+
+- La AppImage de Ghostty se descarga y se verifica automáticamente antes de abrirla: AiO comprueba su SHA-1 con el `.zsync` publicado en la misma release (el publicador no publica `.sha256`) y solo la guarda ejecutable en Descargas si el hash coincide.
+- El control-center del fork gestiona la app del fork: helper, scheduler, configuración, schedules, passwordless, binario e icono apuntan a las rutas `-2`, así que probar el fork ya no toca el estado de la original.
+
 ### Lo nuevo en la 2.0.3
 
 - La extensión AyusOS se instala en la ruta del fork (`/usr/lib/aio-debian-gui-2/extensions/ayusos/`), así que la GUI del fork la descubre sin depender del paquete original. En un Debian normal se descubre pero no se activa; las pestañas AyusOS solo aparecen en AyusOS.
@@ -106,7 +111,7 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ### Versión estable
 
-**Recomendada para el uso habitual.** La última estable publicada es **2.0.3**, disponible como paquete **DEB**, junto con `SHA256SUMS` y `SHA256SUMS.sig`.
+**Recomendada para el uso habitual.** La última estable publicada es **2.0.4**, disponible como paquete **DEB**, junto con `SHA256SUMS` y `SHA256SUMS.sig`.
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest)**
 
@@ -139,10 +144,10 @@ sudo apt install -y aio-debian-gui-2
 
 Abre la [última release estable](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest) y descarga el archivo `.deb`. Abre un terminal en la carpeta donde lo guardaste.
 
-Para la versión 2.0.3:
+Para la versión 2.0.4:
 
 ```bash
-sudo apt install ./aio-debian-gui-2_2.0.3_all.deb
+sudo apt install ./aio-debian-gui-2_2.0.4_all.deb
 ```
 
 APT instala las dependencias y el paquete configura el repositorio firmado del proyecto para futuras actualizaciones.
