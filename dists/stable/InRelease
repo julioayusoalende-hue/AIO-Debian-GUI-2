@@ -5,26 +5,26 @@ Origin: aio-debian-gui-2
 Label: aio-debian-gui-2
 Suite: stable
 Codename: stable
-Date: Wed, 09 Dec 2026 09:38:38 UTC
+Date: Wed, 09 Dec 2026 13:32:01 UTC
 Architectures: all
 Components: main
 Description: Repositorio APT de aio-debian-gui-2
 MD5Sum:
- f1cde17e8f12718c9702e842aeff3813             2547 main/binary-all/Packages
- 591af620a28d91a55a8261aca5de5fde             1267 main/binary-all/Packages.gz
- 3104cc49c15478cb03baad597165f84d             1340 main/binary-all/Packages.xz
- 0166cce180525b599283e5b932030f42             8359 main/dep11/Components-all.yml
- cec839dbbae52a2ee00153806fa9f7c7             3042 main/dep11/Components-all.yml.gz
+ 93030dd5f318e2b926bc04b01db37bf1             2547 main/binary-all/Packages
+ 230c338e8ac02957274387dd331a66bd             1262 main/binary-all/Packages.gz
+ f299c6edbd75a20ae90e1d460965c95f             1344 main/binary-all/Packages.xz
+ 0f917a1c6db3e8b8c13383a5dbd700c5             7441 main/dep11/Components-all.yml
+ 67a5ca7a2340a4033568474e209d558c             2657 main/dep11/Components-all.yml.gz
 SHA256:
- c79f15bfef87d87f6b4a243b1f6d20f5e3a8d4f313af87bb5f0cc1df4cb7813e             2547 main/binary-all/Packages
- b7b36b68dc732d6d9af3e1d0e9276a4d3fa7f27175e1f156779776b51676e8b4             1267 main/binary-all/Packages.gz
- 130d863e09e0a3ebe84597315c4d86debed713ca2d442cb94abd7d68b364a816             1340 main/binary-all/Packages.xz
- 7fd49d98d8bb6e2aa14ec9b7c7ee176d70fc31c3f4bf9de15ee4fee95fb747a8             8359 main/dep11/Components-all.yml
- 31ce27116fb5139afc494ea0269a36af8d25981aa923e9c0fc97f1906321b2b6             3042 main/dep11/Components-all.yml.gz
+ e75d54536d5aa4c6954c3fe13bd17b4c428af9ee3c810ea33234e9b2f6cc7265             2547 main/binary-all/Packages
+ 634747c3b01478802731c8b370ed9dc2f99595e60ee4a50a265590dc691bcc48             1262 main/binary-all/Packages.gz
+ 73adea3c25e898db23b544a117db79b4d7a19a893631d49fa89bf4e5b983b543             1344 main/binary-all/Packages.xz
+ 39104cd02d1bb7b88b03e9940cd24a7a3369fe11f8a5da39d6e05a7ccc615028             7441 main/dep11/Components-all.yml
+ 3b0123a8b8c94128860d65ddc4ae8375a660dc8338b06fa7d61cd2a1a77e05da             2657 main/dep11/Components-all.yml.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYKAB0WIQRRIZesi1hKq8Nbm1Udok94g/7PtAUCaxkhngAKCRAdok94g/7P
-tNjOAP9ylL+RA+nrJHV8/gIQuEisWUbfNWt71E6+K5qdItB0RwD/dcMDYqba17mg
-Smimidb1KDt3mlGl39gKkt0EgEBGewE=
-=0Ybc
+iHUEARYKAB0WIQRRIZesi1hKq8Nbm1Udok94g/7PtAUCaxlYUQAKCRAdok94g/7P
+tM9cAP4jHkc+m9c4FfRfy4lTyiF25DJ0rWgHF705KPaHO2XupwEA8k9OxBqBiLnO
+5sCZ/Qe/dYUHpLasX8R1yMyXNDYffAk=
+=VmJz
 -----END PGP SIGNATURE-----
