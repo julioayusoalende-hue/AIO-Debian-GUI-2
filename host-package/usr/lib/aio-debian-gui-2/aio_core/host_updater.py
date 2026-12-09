@@ -12,11 +12,11 @@ import tempfile
 from . import host_repository, host_requests
 
 PACKAGE = host_repository.PACKAGE
-RUN_DIR = Path("/run/aio-debian-gui")
+RUN_DIR = Path("/run/aio-debian-gui-2")
 ROOT_UID = 0
 UPDATE_LOCK = "host-update.lock"
 MAINTENANCE_LOCK = "maintenance.lock"
-KEYRING = Path("/usr/share/keyrings/aio-debian-gui-host.gpg")
+KEYRING = Path("/usr/share/keyrings/aio-debian-gui-2-host.gpg")
 ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C", "DEBIAN_FRONTEND": "noninteractive"}
 
 

@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import stat
 
-CONFIG_DIR = Path("/etc/aio-debian-gui")
+CONFIG_DIR = Path("/etc/aio-debian-gui-2")
 RUNTIME_DIR = Path("/run/user")
 ROOT_UID = 0
 
@@ -51,7 +51,7 @@ def read_request(uid):
         if info.st_uid != uid or info.st_mode & 0o077:
             raise RuntimeError("Directorio de sesión inseguro.")
         try:
-            fd = os.open("aio-debian-gui-host-version",
+            fd = os.open("aio-debian-gui-2-host-version",
                          os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=directory)
         except FileNotFoundError:
             return None

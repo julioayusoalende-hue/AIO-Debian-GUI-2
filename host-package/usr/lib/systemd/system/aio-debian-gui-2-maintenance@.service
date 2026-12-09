@@ -5,7 +5,7 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/lib/aio-debian-gui/aio-host-scheduler --run %i
+ExecStart=/usr/lib/aio-debian-gui-2/aio-host-scheduler --run %i
 TimeoutStartSec=infinity
 Nice=10
 IOSchedulingClass=best-effort

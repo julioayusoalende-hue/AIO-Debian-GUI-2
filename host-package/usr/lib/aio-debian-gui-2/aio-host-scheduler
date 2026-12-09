@@ -5,9 +5,9 @@ import os
 import stat
 import sys
 
-DIRECTORY = "/run/aio-debian-gui"
+DIRECTORY = "/run/aio-debian-gui-2"
 LOCK_NAME = "host-update.lock"
-SCHEDULER = "/usr/lib/aio-debian-gui/aio_core/scheduler.py"
+SCHEDULER = "/usr/lib/aio-debian-gui-2/aio_core/scheduler.py"
 
 
 def main():
