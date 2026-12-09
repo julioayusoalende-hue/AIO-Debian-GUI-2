@@ -15,9 +15,9 @@ DEB_FILE=$(find dist -maxdepth 1 -name '*.deb' -print -quit)
 [ -n "$DEB_FILE" ]
 sudo apt-get install -y "./$DEB_FILE"
 SCHEDULE_UID=$(id -u)
-HELPER=/usr/lib/aio-debian-gui/aio-debian-gui-helper
-TIMER="aio-debian-gui-maintenance-${SCHEDULE_UID}.timer"
-SERVICE="aio-debian-gui-maintenance@${SCHEDULE_UID}.service"
+HELPER=/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
+TIMER="aio-debian-gui-2-maintenance-${SCHEDULE_UID}.timer"
+SERVICE="aio-debian-gui-2-maintenance@${SCHEDULE_UID}.service"
 cleanup() {
     sudo env PKEXEC_UID="$SCHEDULE_UID" "$HELPER" --schedule-remove || true
 }

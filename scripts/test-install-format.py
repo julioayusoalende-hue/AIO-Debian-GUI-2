@@ -3,16 +3,16 @@
 import ast
 import os
 
-source = "package/usr/bin/aio-debian-gui"
+source = "package/usr/bin/aio-debian-gui-2"
 with open(source, encoding="utf-8") as handle:
     tree = ast.parse(handle.read(), filename=source)
 found = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "formato_actualizacion")
 assert any(isinstance(n, ast.Constant) and n.value == "deb" for n in ast.walk(found))
 for fname, flatpak, appdir, expected in [
-    ("/usr/bin/aio-debian-gui", False, None, "deb"),
-    ("/tmp/AppDir/usr/bin/aio-debian-gui", False, "/tmp/AppDir", "appimage"),
-    ("/app/bin/aio-debian-gui", True, None, "flatpak"),
-    ("/tmp/aio-debian-gui", False, None, None),
+    ("/usr/bin/aio-debian-gui-2", False, None, "deb"),
+    ("/tmp/AppDir/usr/bin/aio-debian-gui-2", False, "/tmp/AppDir", "appimage"),
+    ("/app/bin/aio-debian-gui-2", True, None, "flatpak"),
+    ("/tmp/aio-debian-gui-2", False, None, None),
 ]:
     original = os.environ.get("APPDIR")
     if appdir is None:

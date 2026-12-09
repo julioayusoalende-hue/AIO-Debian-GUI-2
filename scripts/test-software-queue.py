@@ -5,12 +5,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui"))
+sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui-2"))
 from software_manager import admin
 from software_manager.manager import SoftwareManagerPage
 
 APT = ['/usr/bin/apt-get', '-y', '-o', 'Dpkg::Options::=--force-confold', '-o', 'APT::Status-Fd=1']
-HELPER = ['/usr/bin/pkexec', '/usr/lib/aio-debian-gui/aio-debian-gui-helper', '--software']
+HELPER = ['/usr/bin/pkexec', '/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper', '--software']
 
 # Flatpak del sistema: varias referencias en una sola operación.
 refs = ['app/org.example.Uno/x86_64/stable', 'app/org.example.Dos/x86_64/stable']

@@ -13,7 +13,7 @@ sys.dont_write_bytecode = True
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk
 
-loader = importlib.machinery.SourceFileLoader("aio_debian_gui_test", sys.argv[1])
+loader = importlib.machinery.SourceFileLoader("aio_debian_gui_2_test", sys.argv[1])
 spec = importlib.util.spec_from_loader(loader.name, loader)
 app = importlib.util.module_from_spec(spec)
 loader.exec_module(app)
@@ -21,7 +21,7 @@ loader.exec_module(app)
 appdir_original = os.environ.get("APPDIR")
 os.environ["APPDIR"] = "/tmp/appimage-mount"
 helper_sistema_original = app.HELPER_SISTEMA
-app.HELPER_SISTEMA = "/usr/lib/aio-debian-gui/no-installed-helper"
+app.HELPER_SISTEMA = "/usr/lib/aio-debian-gui-2/no-installed-helper"
 helper = app.helper_mantenimiento()
 assert helper == app.HELPER_SISTEMA
 assert not app.helper_disponible(helper)
@@ -34,7 +34,7 @@ if appdir_original is None:
 else:
     os.environ["APPDIR"] = appdir_original
 
-assert app.cargar_preferencias("/nonexistent/aio-debian-gui/preferences.json") == (
+assert app.cargar_preferencias("/nonexistent/aio-debian-gui-2/preferences.json") == (
     app.PREFERENCIAS_DEFECTO
 )
 
@@ -191,7 +191,7 @@ if Gtk.init_check([])[0]:
         if isinstance(widget, Gtk.Label) and widget.get_text() == "© 2026 Julio Ayuso"
     )
     assert 'size="large"' in credito.get_label()
-    assert '<a href="aio-debian-gui://inspiracion">Julio Ayuso</a>' in credito.get_label()
+    assert '<a href="aio-debian-gui-2://inspiracion">Julio Ayuso</a>' in credito.get_label()
 
     dedicatoria = {}
 
@@ -223,7 +223,7 @@ if Gtk.init_check([])[0]:
         return GLib.SOURCE_REMOVE
 
     GLib.idle_add(cerrar_dedicatoria)
-    assert credito.emit("activate-link", "aio-debian-gui://inspiracion")
+    assert credito.emit("activate-link", "aio-debian-gui-2://inspiracion")
     assert dedicatoria.get("visible"), dedicatoria
     assert "error" not in dedicatoria, dedicatoria
     acerca.destroy()

@@ -79,7 +79,7 @@ def make_ayusos_fixture(aio_version, destination):
         "Section: admin\n"
         "Priority: optional\n"
         "Architecture: all\n"
-        f"Depends: aio-debian-gui (>= {aio_version}), python3\n"
+        f"Depends: aio-debian-gui-2 (>= {aio_version}), python3\n"
         "Maintainer: fixture <fixture@example.invalid>\n"
         "Description: fixture\n"
     )
@@ -92,7 +92,7 @@ def ownership_transition(existing, incoming, *, allowed):
     root = WORK / ("dpkg-" + existing)
     database = root / "var/lib/dpkg"
     database.mkdir(parents=True)
-    conflicts = "Conflicts: aio-debian-gui\n" if existing == "aio-debian-gui-host" else ""
+    conflicts = "Conflicts: aio-debian-gui-2\n" if existing == "aio-debian-gui-2-host" else ""
     (database / "status").write_text(
         f"Package: {existing}\nStatus: install ok installed\n"
         "Priority: optional\nSection: admin\nArchitecture: all\nVersion: 2.10.8\n"
@@ -149,53 +149,53 @@ def wait_agent(agent):
 try:
     run("bash", "scripts/build-host-deb.sh", WORK.name + "/build-output")
     version = re.search(r"^Version: (.+)$", (ROOT / "package/DEBIAN/control").read_text(), re.M)[1]
-    host = WORK / "build-output" / f"aio-debian-gui-host_{version}_all.deb"
-    main = WORK / f"aio-debian-gui_{version}_all.deb"
+    host = WORK / "build-output" / f"aio-debian-gui-2-host_{version}_all.deb"
+    main = WORK / f"aio-debian-gui-2_{version}_all.deb"
     main_stage = WORK / "main-stage"
     shutil.copytree(ROOT / "package", main_stage, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     for name in ("postinst", "prerm"):
         (main_stage / "DEBIAN" / name).chmod(0o755)
     run("dpkg-deb", "--root-owner-group", "--build", str(main_stage), str(main))
-    assert field(host, "Package") == "aio-debian-gui-host"
+    assert field(host, "Package") == "aio-debian-gui-2-host"
     assert field(host, "Version") == version == field(main, "Version")
-    assert field(host, "Conflicts") == "aio-debian-gui"
+    assert field(host, "Conflicts") == "aio-debian-gui-2"
     assert field(host, "Replaces") == ""
     data = contents(host, "--fsys-tarfile")
     expected = {
-        "usr/lib/aio-debian-gui/aio-debian-gui-helper",
-        "usr/lib/aio-debian-gui/aio-apt-sources-backup",
-        "usr/lib/aio-debian-gui/aio-grub-settings",
-        "usr/lib/aio-debian-gui/aio-host-scheduler",
-        "usr/lib/aio-debian-gui/aio_core/__init__.py",
-        "usr/lib/aio-debian-gui/aio_core/scheduler.py",
-        "usr/lib/aio-debian-gui/aio_core/preflight.py",
-        "usr/lib/aio-debian-gui/aio_core/host_repository.py",
-        "usr/lib/aio-debian-gui/aio_core/host_requests.py",
-        "usr/lib/aio-debian-gui/aio_core/host_updater.py",
-        "usr/lib/aio-debian-gui/aio-host-update",
-        "usr/lib/systemd/system/aio-debian-gui-host-update.service",
-        "usr/lib/systemd/system/aio-debian-gui-host-update.timer",
-        "usr/lib/systemd/system/aio-debian-gui-maintenance@.service",
-        "usr/share/polkit-1/actions/es.aiodebian.gui.policy",
-        "usr/share/keyrings/aio-debian-gui-host.gpg",
-        "usr/share/doc/aio-debian-gui-host/copyright",
+        "usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper",
+        "usr/lib/aio-debian-gui-2/aio-apt-sources-backup",
+        "usr/lib/aio-debian-gui-2/aio-grub-settings",
+        "usr/lib/aio-debian-gui-2/aio-host-scheduler",
+        "usr/lib/aio-debian-gui-2/aio_core/__init__.py",
+        "usr/lib/aio-debian-gui-2/aio_core/scheduler.py",
+        "usr/lib/aio-debian-gui-2/aio_core/preflight.py",
+        "usr/lib/aio-debian-gui-2/aio_core/host_repository.py",
+        "usr/lib/aio-debian-gui-2/aio_core/host_requests.py",
+        "usr/lib/aio-debian-gui-2/aio_core/host_updater.py",
+        "usr/lib/aio-debian-gui-2/aio-host-update",
+        "usr/lib/systemd/system/aio-debian-gui-2-host-update.service",
+        "usr/lib/systemd/system/aio-debian-gui-2-host-update.timer",
+        "usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service",
+        "usr/share/polkit-1/actions/es.aiodebian.gui2.policy",
+        "usr/share/keyrings/aio-debian-gui-2-host.gpg",
+        "usr/share/doc/aio-debian-gui-2-host/copyright",
     }
     files = {path for path, (member, _) in data.items() if member.isfile()}
     assert files == expected, files
     for path in expected:
         member, payload = data[path]
-        source_path = path.replace("usr/share/doc/aio-debian-gui-host/",
-                                   "usr/share/doc/aio-debian-gui/")
-        source_path = source_path.replace("usr/share/keyrings/aio-debian-gui-host.gpg",
-                                          "usr/share/keyrings/aio-debian-gui.gpg")
+        source_path = path.replace("usr/share/doc/aio-debian-gui-2-host/",
+                                   "usr/share/doc/aio-debian-gui-2/")
+        source_path = source_path.replace("usr/share/keyrings/aio-debian-gui-2-host.gpg",
+                                          "usr/share/keyrings/aio-debian-gui-2.gpg")
         source = ("host-package" if path.endswith((
             "aio-host-scheduler", "aio-host-update", "host_requests.py", "host_updater.py",
-            "aio-debian-gui-maintenance@.service", "aio-debian-gui-host-update.service",
-            "aio-debian-gui-host-update.timer")) else "package")
+            "aio-debian-gui-2-maintenance@.service", "aio-debian-gui-2-host-update.service",
+            "aio-debian-gui-2-host-update.timer")) else "package")
         assert payload == (ROOT / source / source_path).read_bytes()
         assert member.uid == member.gid == 0
         assert member.mode == (0o755 if path.endswith((
-            "aio-debian-gui-helper", "aio-apt-sources-backup", "aio-grub-settings",
+            "aio-debian-gui-2-helper", "aio-apt-sources-backup", "aio-grub-settings",
             "aio-host-scheduler", "aio-host-update",
         )) else 0o644)
     assert all(not path.startswith(("etc/", "var/")) for path in data)
@@ -209,9 +209,9 @@ try:
         'import sys\nprint("started", flush=True)\nsys.stdin.readline()\n')
     gate = gate_dir / "aio-host-scheduler"
     gate.write_text(
-        (ROOT / "host-package/usr/lib/aio-debian-gui/aio-host-scheduler").read_text()
-        .replace('DIRECTORY = "/run/aio-debian-gui"', f"DIRECTORY = {str(runtime)!r}")
-        .replace('SCHEDULER = "/usr/lib/aio-debian-gui/aio_core/scheduler.py"',
+        (ROOT / "host-package/usr/lib/aio-debian-gui-2/aio-host-scheduler").read_text()
+        .replace('DIRECTORY = "/run/aio-debian-gui-2"', f"DIRECTORY = {str(runtime)!r}")
+        .replace('SCHEDULER = "/usr/lib/aio-debian-gui-2/aio_core/scheduler.py"',
                  f"SCHEDULER = {str(fake_scheduler)!r}")
         .replace("os.geteuid() != 0", f"os.geteuid() != {os.geteuid()}")
         .replace("info.st_uid != 0", f"info.st_uid != {os.geteuid()}"))
@@ -254,7 +254,7 @@ try:
     assert rejected.returncode != 0
 
     request_spec = importlib.util.spec_from_file_location(
-        "host_requests", ROOT / "host-package/usr/lib/aio-debian-gui/aio_core/host_requests.py")
+        "host_requests", ROOT / "host-package/usr/lib/aio-debian-gui-2/aio_core/host_requests.py")
     request_reader = importlib.util.module_from_spec(request_spec)
     request_spec.loader.exec_module(request_reader)
     request_reader.ROOT_UID = os.geteuid()
@@ -288,7 +288,7 @@ try:
     runtime.mkdir(mode=0o700)
     if os.getuid() == 0:
         os.chown(runtime, uid, -1)
-    request = runtime / "aio-debian-gui-host-version"
+    request = runtime / "aio-debian-gui-2-host-version"
     request.write_text("2.10.8\n")
     request.chmod(0o600)
     if os.getuid() == 0:
@@ -325,7 +325,7 @@ try:
     for name in ("postinst", "postrm"):
         assert controls[name][0].mode == 0o755
         script = controls[name][1].decode()
-        checked = script.replace("systemctl start aio-debian-gui-host-update.timer", "")
+        checked = script.replace("systemctl start aio-debian-gui-2-host-update.timer", "")
         assert "daemon-reload" in script and not re.search(
             r"\b(disable|enable|stop|start|restart|rm|unlink)\b", checked)
         run("sh", "-n", input=script, text=True)
@@ -338,15 +338,15 @@ try:
     systemctl.chmod(0o755)
     calls = WORK / "systemctl-calls"
     state = WORK / "retained"
-    for path in ("etc/aio-debian-gui/schedules/1000.json",
-                 "var/lib/aio-debian-gui/schedules/1000.json",
-                 "etc/systemd/system/aio-debian-gui-maintenance-1000.timer"):
+    for path in ("etc/aio-debian-gui-2/schedules/1000.json",
+                 "var/lib/aio-debian-gui-2/schedules/1000.json",
+                 "etc/systemd/system/aio-debian-gui-2-maintenance-1000.timer"):
         dest = state / path
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text("unchanged\n")
-    link = state / "etc/systemd/system/timers.target.wants/aio-debian-gui-maintenance-1000.timer"
+    link = state / "etc/systemd/system/timers.target.wants/aio-debian-gui-2-maintenance-1000.timer"
     link.parent.mkdir()
-    link.symlink_to("../aio-debian-gui-maintenance-1000.timer")
+    link.symlink_to("../aio-debian-gui-2-maintenance-1000.timer")
     scripts_env = {**ENV, "PATH": str(binaries) + os.pathsep + os.environ["PATH"],
                    "SIMULATED_SYSTEMD": str(simulated), "CALLS": str(calls)}
     for name, actions in (("postinst", ("configure", "abort-upgrade")),
@@ -356,11 +356,11 @@ try:
             subprocess.run(["sh", "-s", "--", action], input=script, text=True, env=scripts_env,
                            cwd=state, check=True, capture_output=True)
     assert calls.read_text().splitlines() == [
-        "daemon-reload", "start aio-debian-gui-host-update.timer", "daemon-reload", "daemon-reload"]
+        "daemon-reload", "start aio-debian-gui-2-host-update.timer", "daemon-reload", "daemon-reload"]
     assert all(path.read_text() == "unchanged\n" for path in state.rglob("*") if path.is_file())
-    assert link.is_symlink() and os.readlink(link) == "../aio-debian-gui-maintenance-1000.timer"
-    ownership_transition("aio-debian-gui", host, allowed=False)
-    ownership_transition("aio-debian-gui-host", main, allowed=True)
+    assert link.is_symlink() and os.readlink(link) == "../aio-debian-gui-2-maintenance-1000.timer"
+    ownership_transition("aio-debian-gui-2", host, allowed=False)
+    ownership_transition("aio-debian-gui-2-host", main, allowed=True)
 
     failed_builder = binaries / "dpkg-deb"
     failed_builder.write_text('#!/bin/sh\nfor arg do last="$arg"; done\nprintf partial > "$last"\nexit 1\n')
@@ -385,7 +385,7 @@ try:
     (source / "package/usr/share/keyrings").mkdir(parents=True)
     for name in ("publish-apt-repo.sh", "site-index.html"):
         shutil.copyfile(ROOT / "scripts" / name, source / "scripts" / name)
-    keyring = source / "package/usr/share/keyrings/aio-debian-gui.gpg"
+    keyring = source / "package/usr/share/keyrings/aio-debian-gui-2.gpg"
     keyring.write_bytes(run("gpg", "--batch", "--export").stdout)
     site = WORK / "site"
     site.mkdir()
@@ -405,18 +405,18 @@ try:
             run("gpgv", "--keyring", str(keyring), str(repository / "dists/stable/InRelease"))
             run("gpgv", "--keyring", str(keyring), str(repository / "dists/stable/Release.gpg"),
                 str(repository / "dists/stable/Release"))
-    pool = site / "pool/main/a/aio-debian-gui"
+    pool = site / "pool/main/a/aio-debian-gui-2"
     ayusos_pool = site / "pool/main/a/ayusos-control-center"
     host_site = site / "host-repo"
-    host_pool = host_site / "pool/main/a/aio-debian-gui"
+    host_pool = host_site / "pool/main/a/aio-debian-gui-2"
     assert sorted(p.name for p in pool.glob("*.deb")) == [pair[0].name for pair in pairs[1:]]
     assert sorted(p.name for p in host_pool.glob("*.deb")) == [pair[1].name for pair in pairs[1:]]
     assert sorted(p.name for p in ayusos_pool.glob("*.deb")) == [
         "ayusos-control-center_1.0.1_all.deb", "ayusos-control-center_1.0.2_all.deb",
     ]
     for repository, packages_expected in (
-        (site, ["aio-debian-gui", "ayusos-control-center"]),
-        (host_site, ["aio-debian-gui-host"]),
+        (site, ["aio-debian-gui-2", "ayusos-control-center"]),
+        (host_site, ["aio-debian-gui-2-host"]),
     ):
         packages = (repository / "dists/stable/main/binary-all/Packages").read_text()
         release = (repository / "dists/stable/Release").read_text()
@@ -436,7 +436,7 @@ try:
 
     testing_version = "1:1.0.3~testing.12.1"
     testing_deb = make_version(main, testing_version, fixtures)
-    apt_name = fixtures / f"aio-debian-gui_{testing_version.split(':')[1]}_all.deb"
+    apt_name = fixtures / f"aio-debian-gui-2_{testing_version.split(':')[1]}_all.deb"
     testing_deb.rename(apt_name)
     testing_ayusos = make_ayusos_fixture(testing_version, fixtures)
     testing_env = {**publish_env, "APT_CHANNEL": "testing"}
@@ -451,10 +451,10 @@ try:
     testing_index = (testing_dist / "main/binary-all/Packages").read_text()
     assert f"Version: {testing_version}\n" in testing_index
     assert f"Version: {testing_version.split(':')[1]}\n" in testing_index
-    assert f"Depends: aio-debian-gui (>= {testing_version}), python3\n" in testing_index
+    assert f"Depends: aio-debian-gui-2 (>= {testing_version}), python3\n" in testing_index
 
     spec = importlib.util.spec_from_file_location(
-        "host_repository", ROOT / "package/usr/lib/aio-debian-gui/aio_core/host_repository.py")
+        "host_repository", ROOT / "package/usr/lib/aio-debian-gui-2/aio_core/host_repository.py")
     repository_verifier = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(repository_verifier)
     host_release = (host_site / "dists/stable/InRelease").read_bytes()
@@ -510,8 +510,8 @@ try:
         raise AssertionError("Se aceptó una redirección del repositorio.")
     for bad_index in (
         host_index + b"\n" + host_index,
-        host_index.replace(b"Package: aio-debian-gui-host\n",
-                           b"Package: aio-debian-gui-host\nPackage: other\n"),
+        host_index.replace(b"Package: aio-debian-gui-2-host\n",
+                           b"Package: aio-debian-gui-2-host\nPackage: other\n"),
         host_index.replace(host_metadata["filename"].encode(), b"../../etc/passwd"),
         host_index.replace(b"Version: 1.0.2", b"Version: 1.0.2-evil"),
     ):
@@ -519,7 +519,7 @@ try:
                (hashlib.sha256(bad_index).hexdigest(), len(bad_index)))
     signed = site / "dists/stable/InRelease"
     original = signed.read_bytes()
-    signed.write_bytes(original.replace(b"Origin: aio-debian-gui", b"Origin: altered"))
+    signed.write_bytes(original.replace(b"Origin: aio-debian-gui-2", b"Origin: altered"))
     assert run("gpgv", "--keyring", str(keyring), str(signed), check=False).returncode != 0
     signed.write_bytes(original)
     # La interfaz antigua de dos argumentos no modifica el repositorio host.
@@ -533,7 +533,7 @@ try:
     bad_stage = WORK / "bad-host"
     run("dpkg-deb", "--raw-extract", str(pairs[-1][1]), str(bad_stage))
     control = bad_stage / "DEBIAN/control"
-    control.write_text(control.read_text() + "Replaces: aio-debian-gui\n")
+    control.write_text(control.read_text() + "Replaces: aio-debian-gui-2\n")
     bad_dir = WORK / "bad-output"
     bad_dir.mkdir()
     bad_deb = bad_dir / pairs[-1][1].name

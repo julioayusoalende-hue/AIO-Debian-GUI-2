@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-module = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui/aio_core/diagnostics.py"
+module = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui-2/aio_core/diagnostics.py"
 spec = importlib.util.spec_from_file_location("diagnostics", module)
 diag = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(diag)

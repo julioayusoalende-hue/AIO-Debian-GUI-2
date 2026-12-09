@@ -2,7 +2,7 @@
 # Prueba no privilegiada: PCI NVIDIA y detección de equipo híbrido.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-HELPER=package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+HELPER=package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 if [ "$EUID" -eq 0 ]; then
     echo "Omitido: la simulación PCI no se permite con root."
     exit 0

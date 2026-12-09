@@ -18,7 +18,7 @@ from gi.repository import GLib, Gtk
 if not Gtk.init_check([])[0]:
     print('Sin pantalla: pruebas GTK de flujo omitidas (usar xvfb-run).')
     sys.exit(0)
-loader = importlib.machinery.SourceFileLoader('ui_flow', 'package/usr/bin/aio-debian-gui')
+loader = importlib.machinery.SourceFileLoader('ui_flow', 'package/usr/bin/aio-debian-gui-2')
 spec = importlib.util.spec_from_loader(loader.name, loader)
 app = importlib.util.module_from_spec(spec)
 loader.exec_module(app)
@@ -90,7 +90,7 @@ for version in ('24.04', '26.04', '26.10'):
             with patch.object(window, 'datos_anfitrion', {'ID': 'debian'}):
                 assert all(window._visible(task) for task in omitidas)
 
-        assert window.get_icon_name() == 'aio-debian-gui-ubuntu'
+        assert window.get_icon_name() == 'aio-debian-gui-2-ubuntu'
         assert window.btn_preferencias_menu.get_sensitive()
         with patch.object(Gtk.Dialog, 'run', return_value=Gtk.ResponseType.CANCEL) as run:
             window._abrir_preferencias(None)
@@ -1383,11 +1383,11 @@ with patch.object(app.core_diagnostics, 'refresh_apt_indices', side_effect=Asser
     assert calls == ['diagnose', 'app'], calls
     results = w.pagina_salud.resultados
     pending = next(item for item in results if item['name'] == 'Actualizaciones pendientes')
-    version = next(item for item in results if item['name'] == 'Versión de AiO Debian GUI')
+    version = next(item for item in results if item['name'] == 'Versión de AiO Debian GUI 2')
     assert pending['status'] == 'ok'
     assert 'Índices locales' not in pending['detail']
     assert version['status'] == 'ok'
-    assert w.pagina_salud.cards['Versión de AiO Debian GUI']['status_label'].get_text() == 'Correcto'
+    assert w.pagina_salud.cards['Versión de AiO Debian GUI 2']['status_label'].get_text() == 'Correcto'
 
 # Actualizar índices exige consentimiento y puede terminar en una lectura desconocida.
 for refresh_error in (None, 'Autorización cancelada'):
@@ -1421,7 +1421,7 @@ for refresh_error in (None, 'Autorización cancelada'):
         assert calls == ['refresh', 'diagnose', 'app'], calls
         results = w.pagina_salud.resultados
         pending = next(item for item in results if item['name'] == 'Actualizaciones pendientes')
-        version = next(item for item in results if item['name'] == 'Versión de AiO Debian GUI')
+        version = next(item for item in results if item['name'] == 'Versión de AiO Debian GUI 2')
         assert pending['status'] == ('unknown' if refresh_error else 'ok')
         assert version['status'] == ('unknown' if refresh_error else 'ok')
 

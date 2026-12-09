@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-path = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui/aio_core/preflight.py"
+path = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui-2/aio_core/preflight.py"
 spec = importlib.util.spec_from_file_location("preflight", path)
 import sys
 

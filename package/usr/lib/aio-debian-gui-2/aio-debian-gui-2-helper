@@ -1,0 +1,2671 @@
+#!/bin/bash
+# aio-debian-gui-2-helper - Backend privilegiado de aio-debian-gui-2
+# Copyright (C) 2026 Julio Ayuso
+# Licencia: GNU GPL v3 o posterior (https://www.gnu.org/licenses/gpl-3.0.html)
+# Este programa se distribuye SIN NINGUNA GARANTÍA.
+#
+# Lo lanza la interfaz gráfica mediante pkexec (una sola autenticación para
+# todos los pasos). No hace preguntas: cada paso se activa desde la interfaz.
+# Uso: aio-debian-gui-2-helper [--lang LOCALE] paso [paso ...]
+#
+# Protocolo de salida (una línea por mensaje):
+#   ##STEP:<n>:<total>:<título>   inicio de un paso
+#   ##RESULT:<tarea>:<0|1>       resultado de una tarea (1 = error)
+#   ##REBOOT:<0|1>                resultado de la comprobación de reinicio
+#   ##DONE:<0|1>                  fin (1 = hubo algún paso con errores)
+
+set -u
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 022
+
+# ------------------------------------------------------------------------------
+# Supervisor único: run_privileged()
+# Envuelve todas las operaciones root con timeout, lock global, entorno no-interactivo
+# y logs estructurados.
+# Uso: run_privileged <operación> <timeout_segundos> <comando> [args...]
+#   operación: etiqueta para logs y lock (ej. "apt-upgrade", "dpkg-audit")
+#   timeout_segundos: timeout por operación (default 300s, 0 = sin timeout)
+#   comando + args: comando a ejecutar (sin sudo/pkexec; ya somos root)
+# ------------------------------------------------------------------------------
+run_privileged() {
+    local operacion="${1:-}" timeout_segundos="${2:-300}"
+    shift 2 || { err "run_privileged: uso: run_privileged <operación> <timeout> <comando> [args...]"; return 2; }
+    local -a cmd=("$@")
+    [ "${#cmd[@]}" -gt 0 ] || { err "run_privileged: comando vacío"; return 2; }
+
+    # Entorno no-interactivo obligatorio
+    export DEBIAN_FRONTEND=noninteractive
+    export APT_LISTCHANGES_FRONTEND=none
+    export NEEDRESTART_MODE=l
+    export LANG=C
+    export LC_ALL=C
+
+    # Los trazas estructuradas solo se emiten si se piden expresamente y por
+    # stderr, para no contaminar la salida que capturan las funciones internas.
+    local inicio_epoch resultado=0
+    inicio_epoch=$(date +%s)
+    if [ "${AIO_PRIV_LOG:-0}" = 1 ]; then
+        printf '##PRIV-START:%s:%s:%s\n' "$operacion" "$inicio_epoch" "${cmd[*]}" >&2
+    fi
+
+    if [ "${EUID:-$(id -u)}" -ne 0 ]; then
+        # Sin privilegios (pruebas/desarrollo): ejecutar directamente para que
+        # los dobles de shell de la batería de pruebas sigan siendo válidos.
+        "${cmd[@]}"
+        resultado=$?
+    else
+        # Lock global AiO + APT/dpkg combinado. flock() considera independiente
+        # cada descriptor abierto: si main() ya tomó el lock (o lo heredó del
+        # programador), abrir el archivo de nuevo aquí provocaría un falso
+        # "ya hay otra operación AiO/APT en curso" dentro del propio helper.
+        local lock_fd=""
+        if [ -z "${AIO_PRIV_LOCK_FD:-}" ]; then
+            local lock_file="${MAINTENANCE_LOCK:-/run/aio-debian-gui-2/maintenance.lock}"
+            mkdir -p -- "${lock_file%/*}" 2>/dev/null || true
+            exec {lock_fd}>"$lock_file" || {
+                err "run_privileged: no se pudo abrir lock $lock_file"
+                return 1
+            }
+            if ! flock -n "$lock_fd"; then
+                eval "exec ${lock_fd}>&-"
+                err "run_privileged [$operacion]: ya hay otra operación AiO/APT en curso"
+                return 1
+            fi
+        fi
+
+        if [ "$timeout_segundos" -gt 0 ]; then
+            # timeout crea su propio grupo y le envía las señales. Si el
+            # comando abre otra sesión con setsid, sus hijos quedan fuera.
+            timeout --kill-after=5s --signal=SIGTERM "${timeout_segundos}s" "${cmd[@]}"
+            resultado=$?
+            case $resultado in
+                0) ;;
+                124) err "run_privileged [$operacion]: timeout (${timeout_segundos}s), proceso terminado con SIGTERM+SIGKILL" ;;
+                137) err "run_privileged [$operacion]: timeout (${timeout_segundos}s), proceso forzado con SIGKILL" ;;
+                *)   err "run_privileged [$operacion]: falló con código $resultado" ;;
+            esac
+        else
+            setsid --wait "${cmd[@]}"
+            resultado=$?
+            [ "$resultado" -eq 0 ] || err "run_privileged [$operacion]: falló con código $resultado"
+        fi
+
+        # El descriptor compartido pertenece a main(): solo cerramos el nuestro.
+        if [ -n "$lock_fd" ]; then
+            eval "exec ${lock_fd}>&-"
+        fi
+    fi
+
+    if [ "${AIO_PRIV_LOG:-0}" = 1 ]; then
+        local fin_epoch duracion
+        fin_epoch=$(date +%s)
+        duracion=$((fin_epoch - inicio_epoch))
+        printf '##PRIV-END:%s:%s:%s:%s\n' "$operacion" "$fin_epoch" "$duracion" "$resultado" >&2
+    fi
+    return $resultado
+}
+
+# Estas operaciones comparten la autorización de AiO. Los asistentes instalados
+# validan sus propios argumentos y dos de ellos reciben datos por stdin.
+if [[ "${BASH_SOURCE[0]}" == "$0" && "$EUID" == 0 ]]; then
+    case "${1:-}" in
+        --software)
+            shift
+            case "${1:-}" in
+                install-trusted-local|install-flatpakref|install|remove|upgrade|refresh|flatpak-system|add-source|enable|disable|delete)
+                    exec /usr/bin/python3 -I /usr/lib/aio-debian-gui-2/software_manager/admin.py "$@" ;;
+                *) exit 2 ;;
+            esac ;;
+        --grub) shift; exec /usr/lib/aio-debian-gui-2/aio-grub-settings "$@" ;;
+        --apt-backup) shift; exec /usr/lib/aio-debian-gui-2/aio-apt-sources-backup "$@" ;;
+    esac
+fi
+# La revisión interactiva de autoremove usa un canal propio: stdin debe seguir
+# cerrado para APT y sus hooks, pero la GUI necesita poder aprobar el nuevo plan.
+_aio_review_cleanup=0
+for _aio_arg in "$@"; do
+    [ "$_aio_arg" = "--review-cleanup" ] && _aio_review_cleanup=1
+done
+if [ "$_aio_review_cleanup" -eq 1 ]; then
+    exec {_aio_review_fd}<&0 || { echo "[-] No se pudo preparar el canal de revisión de limpieza." >&2; exit 1; }
+fi
+exec </dev/null   # nunca esperar entrada: no hay terminal
+
+info() { echo "[*] $*"; }
+ok()   { echo "[✔] $*"; }
+warn() { echo "[!] $*"; }
+err()  { echo "[-] $*"; }
+
+# Sin terminal: nada de preguntas de apt/dpkg/needrestart
+export DEBIAN_FRONTEND=noninteractive
+export APT_LISTCHANGES_FRONTEND=none
+export NEEDRESTART_MODE=l
+APT_OPTS=(-y -o DPkg::options::=--force-confdef -o DPkg::options::=--force-confold -o Dpkg::Use-Pty=0)
+
+LISTAS_ACTUALIZADAS=0
+APT_RUTINA=0
+UPGRADE_PLAN=""
+AUTOREMOVE_PLAN=""
+REVISAR_LIMPIEZA=0
+REINICIO_REQUERIDO=0
+HELPER_VERSION=1.6.19
+SYSTEM_HELPER=/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
+SYSTEM_POLICY=/usr/share/polkit-1/actions/es.aiodebian.gui2.policy
+SCHEDULER_MODULE=/usr/lib/aio-debian-gui-2/aio_core/scheduler.py
+MAINTENANCE_LOCK=/run/aio-debian-gui-2/maintenance.lock
+# Descriptor ya bloqueado por main() o heredado del programador; run_privileged
+# lo reutiliza en lugar de intentar bloquear dos veces el mismo archivo.
+AIO_PRIV_LOCK_FD=""
+POLKIT_RULES_DIR=/etc/polkit-1/rules.d
+PASSWORDLESS_STATE_DIR=/var/lib/aio-debian-gui-2/passwordless
+GNOME_EXTENSIONS_MODULE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/aio_core/gnome_extensions.py"
+declare -A EXTENSIONES_GNOME=(
+    [gnome-ext-appindicator]="appindicatorsupport@rgcjonas.gmail.com"
+    [gnome-ext-blur-shell]="blur-my-shell@aunetx"
+    [gnome-ext-caffeine]="caffeine@patapon.info"
+    [gnome-ext-clipboard-indicator]="clipboard-indicator@tudmotu.com"
+    [gnome-ext-dash-to-dock]="dash-to-dock@micxgx.gmail.com"
+    [gnome-ext-places-status]="places-menu@gnome-shell-extensions.gcampax.github.com"
+    [gnome-ext-tiling-shell]="tilingshell@ferrarodomenico.com"
+)
+
+# ------------------------------------------------------------------------------
+# Utilidades
+# ------------------------------------------------------------------------------
+# La decisión sobre la distribución la toma siempre el anfitrión, nunca el sandbox.
+# OS_RELEASE_FILE solo se permite en pruebas sin privilegios; se ignora al ejecutar como root.
+leer_distribucion() {
+    local archivo=/etc/os-release
+    if [ "$EUID" -ne 0 ] && [ -n "${AIO_TEST_OS_RELEASE:-}" ]; then
+        archivo="$AIO_TEST_OS_RELEASE"
+    fi
+    [ -r "$archivo" ] || return 1
+    (
+      ID= VERSION_ID=
+      . "$archivo"
+      case "${ID:-}" in
+        debian|ayusos) printf '%s\n' debian ;;
+        ubuntu)
+          case "${VERSION_ID:-}" in
+            24.04|26.04|26.10) printf '%s\n' ubuntu ;;
+            *) return 1 ;;
+          esac
+          ;;
+        *) return 1 ;;
+      esac
+    )
+}
+
+distribucion_soportada() {
+    local id
+    id=$(leer_distribucion) || {
+        err "Este sistema no es Debian, AyusOS Linux ni Ubuntu 24.04/26.04 LTS o 26.10. Se han bloqueado las operaciones administrativas."
+        return 1
+    }
+    printf '%s\n' "$id"
+}
+
+ubuntu_hwe_paquete() {
+    local version
+    [ "$(leer_distribucion)" = ubuntu ] || return 1
+    local archivo=/etc/os-release
+    if [ "$EUID" -ne 0 ] && [ -n "${AIO_TEST_OS_RELEASE:-}" ]; then
+        archivo="$AIO_TEST_OS_RELEASE"
+    fi
+    . "$archivo"
+    version=${VERSION_ID:-}
+    [ "$version" = 24.04 ] || [ "$version" = 26.04 ] || return 1
+    printf 'linux-generic-hwe-%s\n' "$version"
+}
+
+estado_ubuntu_hwe() {
+    local paquete
+    paquete=$(ubuntu_hwe_paquete) || return 1
+    paquete_instalado "$paquete"
+}
+
+paso_ubuntu_hwe() {
+    local paquete simulation
+    paquete=$(ubuntu_hwe_paquete) || return 1
+    asegurar_listas || return 1
+    if ! apt-cache show "$paquete" >/dev/null 2>&1; then
+        err "No hay paquete HWE disponible para esta versión de Ubuntu. No se realizarán cambios."
+        return 1
+    fi
+    info "Simulando instalación del metapaquete HWE $paquete..."
+    if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-install-$paquete" 60 apt-get -s --no-remove install "$paquete" 2>&1); then
+        err "No se pudo simular la instalación de $paquete."
+        printf '%s\n' "$simulation" >&2
+        return 1
+    fi
+    if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+        err "La instalación de $paquete propone eliminar paquetes. Se cancela por seguridad."
+        return 1
+    fi
+    info "Instalando el metapaquete oficial $paquete desde los repositorios configurados..."
+    if ! run_privileged "apt-install-$paquete" 300 apt-get "${APT_OPTS[@]}" --no-remove install "$paquete"; then
+        err "No se pudo instalar el kernel HWE."
+        return 1
+    fi
+    REINICIO_REQUERIDO=1
+    echo "##REBOOT:1"
+    ok "Kernel HWE solicitado. Reinicia para activarlo."
+}
+
+estado_ubuntu_repos() {
+    # Deb822 y formato clásico. Detectar componentes sin modificar archivos.
+    local carpeta="${1:-/etc/apt}" f linea
+    local encontrado_universe=0 encontrado_multiverse=0 encontrado_restricted=0
+    shopt -s nullglob
+    for f in "$carpeta/sources.list" "$carpeta"/sources.list.d/*.list "$carpeta"/sources.list.d/*.sources; do
+        [ -f "$f" ] || continue
+        while IFS= read -r linea; do
+            case "$linea" in
+                \#*) continue ;;
+            esac
+            if [[ "$linea" =~ ^Components: ]] || [[ "$linea" =~ ^deb[[:space:]] ]]; then
+                [[ " $linea " == *" universe "* ]] && encontrado_universe=1
+                [[ " $linea " == *" multiverse "* ]] && encontrado_multiverse=1
+                [[ " $linea " == *" restricted "* ]] && encontrado_restricted=1
+            fi
+        done < "$f"
+    done
+    shopt -u nullglob
+    [ "$encontrado_universe" = 1 ] && [ "$encontrado_multiverse" = 1 ] && [ "$encontrado_restricted" = 1 ]
+}
+
+paso_ubuntu_repos() {
+    local componente simulation
+    asegurar_listas || return 1
+    if ! command -v add-apt-repository >/dev/null 2>&1; then
+        info "Simulando instalación de software-properties-common..."
+        if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-install-software-properties-common" 60 apt-get -s --no-remove install software-properties-common 2>&1); then
+            err "No se pudo simular la instalación de software-properties-common."
+            printf '%s\n' "$simulation" >&2
+            return 1
+        fi
+        if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+            err "La instalación de software-properties-common propone eliminar paquetes. Se cancela por seguridad."
+            return 1
+        fi
+        info "Instalando software-properties-common para gestionar repositorios oficiales Ubuntu..."
+        if ! run_privileged "apt-install-software-properties-common" 300 apt-get "${APT_OPTS[@]}" --no-remove install software-properties-common; then
+            return 1
+        fi
+    fi
+    for componente in universe restricted multiverse; do
+        info "Habilitando el componente oficial $componente..."
+        add-apt-repository -y "$componente" || return 1
+    done
+    LISTAS_ACTUALIZADAS=0
+    asegurar_listas || return 1
+    ok "Componentes oficiales de Ubuntu configurados."
+}
+
+pkexec_uid() {
+    local uid="${PKEXEC_UID:-}"
+    if [[ ! "$uid" =~ ^[1-9][0-9]*$ ]]; then
+        err "No se pudo determinar el usuario que solicitó la autorización."
+        return 1
+    fi
+    printf '%s\n' "$uid"
+}
+
+pkexec_username() {
+    local uid entry username
+    uid=$(pkexec_uid) || return 1
+    entry=$(getent passwd "$uid") || {
+        err "No se pudo consultar la cuenta del usuario."
+        return 1
+    }
+    username=${entry%%:*}
+    if [[ ! "$username" =~ ^[A-Za-z0-9_.-]+[$]?$ ]]; then
+        err "El nombre de usuario contiene caracteres no admitidos."
+        return 1
+    fi
+    printf '%s\n' "$username"
+}
+
+ejecutar_como_usuario_solicitante() {
+    local uid username entry home runtime
+    local -a entorno
+    uid=$(pkexec_uid) || return 1
+    username=$(pkexec_username) || return 1
+    entry=$(getent passwd "$uid") || return 1
+    IFS=: read -r _ _ _ _ _ home _ <<< "$entry"
+    case "$home" in
+        /*) ;;
+        *) err "El directorio personal del usuario no es válido."; return 1 ;;
+    esac
+    [ -d "$home" ] || { err "No se encontró el directorio personal del usuario."; return 1; }
+    runtime="/run/user/$uid"
+    entorno=(HOME="$home")
+    if [ -d "$runtime" ]; then
+        entorno+=(XDG_RUNTIME_DIR="$runtime" DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus")
+    fi
+    # pkexec puede dejar el CWD en /root; runuser lo hereda y comandos como
+    # find fallan al no poder entrar/restaurar ese directorio como el usuario.
+    (
+        cd "$home" || exit 1
+        runuser -u "$username" -- env "${entorno[@]}" "$@"
+    )
+}
+
+ejecutar_flatpak_usuario() {
+    local uid runtime
+    uid=$(pkexec_uid) || return 1
+    runtime="/run/user/$uid"
+    if [ ! -d "$runtime" ]; then
+        warn "No se encontró el runtime de sesión del usuario; se omite Flatpak de usuario."
+        return 2
+    fi
+    ejecutar_como_usuario_solicitante flatpak --user "$@"
+}
+
+ejecutar_programador() {
+    local host_scheduler=/usr/lib/aio-debian-gui-2/aio-host-scheduler
+    if [ -x "$host_scheduler" ]; then
+        "$host_scheduler" "$@"
+    else
+        /usr/bin/python3 -I "$SCHEDULER_MODULE" "$@"
+    fi
+}
+
+instalar_componentes_polkit() {
+    local source_helper="${BASH_SOURCE[0]}" source_dir source_policy
+    source_dir=$(cd -- "$(dirname -- "$source_helper")" && pwd) || return 1
+    source_policy="$source_dir/../../share/polkit-1/actions/es.aiodebian.gui2.policy"
+    [ -f "$source_policy" ] || source_policy=$SYSTEM_POLICY
+    [ -f "$source_policy" ] || {
+        err "No se encontró la política polkit de AiO Debian GUI 2."
+        return 1
+    }
+
+    if paquete_instalado aio-debian-gui-2; then
+        if [ -f "$SYSTEM_HELPER" ] && ! cmp -s "$source_helper" "$SYSTEM_HELPER"; then
+            err "La versión del AppImage no coincide con el paquete .deb instalado. Actualiza ambos antes de activar esta opción."
+            return 1
+        fi
+        if [ -f "$SYSTEM_POLICY" ] && ! cmp -s "$source_policy" "$SYSTEM_POLICY"; then
+            err "La política del paquete .deb no coincide con el AppImage. Actualiza ambos antes de activar esta opción."
+            return 1
+        fi
+    fi
+
+    if ! install -d -o root -g root -m 0755 \
+        "$(dirname "$SYSTEM_HELPER")" "$(dirname "$SYSTEM_POLICY")"; then
+        err "No se pudieron preparar los directorios de AiO Debian GUI 2."
+        return 1
+    fi
+    if [ ! -f "$SYSTEM_HELPER" ] || ! cmp -s "$source_helper" "$SYSTEM_HELPER"; then
+        if ! install -o root -g root -m 0755 "$source_helper" "$SYSTEM_HELPER"; then
+            err "No se pudo instalar el asistente de AiO Debian GUI 2."
+            return 1
+        fi
+    fi
+    if ! cmp -s "$source_policy" "$SYSTEM_POLICY"; then
+        if ! install -o root -g root -m 0644 "$source_policy" "$SYSTEM_POLICY"; then
+            err "No se pudo instalar la política polkit de AiO Debian GUI 2."
+            return 1
+        fi
+    fi
+}
+
+guardar_marcador_passwordless() {
+    local uid=$1 origen=$2 directorio archivo temp
+    directorio=$PASSWORDLESS_STATE_DIR
+    archivo="$directorio/${uid}.rules"
+    install -d -o root -g root -m 0755 "$directorio" || return 1
+    temp=$(mktemp "$directorio/.${uid}.XXXXXX") || return 1
+    if ! cat -- "$origen" > "$temp" || ! chmod 0644 "$temp" \
+            || ! chown root:root "$temp" || ! mv -f -- "$temp" "$archivo"; then
+        rm -f -- "$temp"
+        return 1
+    fi
+}
+
+habilitar_sin_contrasena() {
+    local uid username rule_file temp marcador
+    uid=$(pkexec_uid) || return 1
+    username=$(pkexec_username) || return 1
+    instalar_componentes_polkit || return 1
+    # No cambiar los permisos de un directorio existente: Debian lo deja en
+    # 0750 root:polkitd y systemd-tmpfiles los restaura en cada arranque.
+    if [ ! -d "$POLKIT_RULES_DIR" ]; then
+        install -d -o root -g root -m 0755 "$POLKIT_RULES_DIR" || {
+            err "No se pudo preparar el directorio de reglas polkit."
+            return 1
+        }
+    fi
+    rule_file="$POLKIT_RULES_DIR/50-aiodebian-gui-${uid}.rules"
+    marcador="$PASSWORDLESS_STATE_DIR/${uid}.rules"
+    temp=$(mktemp "$POLKIT_RULES_DIR/.aiodebian-gui-${uid}.XXXXXX") || {
+        err "No se pudo crear la regla polkit."
+        return 1
+    }
+    if ! generar_regla_polkit "$username" > "$temp"; then
+        rm -f -- "$temp"
+        err "No se pudo escribir la regla polkit."
+        return 1
+    fi
+    if ! chmod 0644 "$temp" || ! chown root:root "$temp" || ! mv -f -- "$temp" "$rule_file"; then
+        rm -f -- "$temp"
+        err "No se pudo activar la regla polkit."
+        return 1
+    fi
+    if ! guardar_marcador_passwordless "$uid" "$rule_file"; then
+        rm -f -- "$rule_file" "$marcador"
+        err "No se pudo guardar el estado de la autorización sin contraseña."
+        return 1
+    fi
+    ok "Excepción de Polkit activada para el usuario y la acción específica de AiO Debian GUI 2."
+}
+
+generar_regla_polkit() {
+    local username="$1"
+    # Los nombres POSIX normales no contienen comillas ni barras invertidas;
+    # validar igualmente antes de interpolarlos en una cadena JavaScript.
+    [[ "$username" =~ ^[a-zA-Z_][a-zA-Z0-9_.-]*[$]?$ ]] || {
+        err "Nombre de usuario no válido para una regla Polkit."; return 1;
+    }
+    cat <<EOF
+polkit.addRule(function(action, subject) {
+    if (action.id === "es.aiodebian.gui2.mantenimiento" &&
+        action.lookup("program") === "/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper" &&
+        subject.user === "$username" &&
+        subject.local &&
+        subject.active) {
+        return polkit.Result.YES;
+    }
+});
+EOF
+}
+
+deshabilitar_sin_contrasena() {
+    local uid rule_file marcador
+    uid=$(pkexec_uid) || return 1
+    rule_file="$POLKIT_RULES_DIR/50-aiodebian-gui-${uid}.rules"
+    marcador="$PASSWORDLESS_STATE_DIR/${uid}.rules"
+    if ! rm -f -- "$rule_file" "$marcador"; then
+        err "No se pudo quitar la autorización sin contraseña de AiO Debian GUI 2."
+        return 1
+    fi
+    ok "Se quitó la autorización sin contraseña de AiO Debian GUI 2."
+}
+
+paquete_instalado() {
+    dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "install ok installed"
+}
+
+instalar_aplicacion_backup() {
+    local identificador paquete simulation
+    identificador="$1"
+    case "$identificador" in
+        timeshift) paquete=timeshift ;;
+        deja-dup) paquete=deja-dup ;;
+        *) err "Aplicación de copia no permitida."; return 2 ;;
+    esac
+    if paquete_instalado "$paquete"; then
+        echo "##BACKUP:installed:$identificador"
+        return 0
+    fi
+    asegurar_listas || return 1
+    info "Simulando instalación de $paquete..."
+    if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-install-$paquete" 60 apt-get -s --no-remove install "$paquete" 2>&1); then
+        err "No se pudo simular la instalación de $paquete."
+        printf '%s\n' "$simulation" >&2
+        return 1
+    fi
+    if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+        err "La instalación de $paquete propone eliminar paquetes. Se cancela por seguridad."
+        return 1
+    fi
+    info "Instalando $paquete desde los repositorios APT configurados..."
+    if ! run_privileged "apt-install-$paquete" 300 apt-get "${APT_OPTS[@]}" --no-remove install "$paquete"; then
+        err "No se pudo instalar $paquete."
+        return 1
+    fi
+    if ! paquete_instalado "$paquete"; then
+        err "APT terminó, pero no se pudo confirmar la instalación de $paquete."
+        return 1
+    fi
+    echo "##BACKUP:installed:$identificador"
+}
+
+ubuntu_compatible_con_ghostty() (
+    local archivo=/etc/os-release
+    if [ "$EUID" -ne 0 ] && [ -n "${AIO_TEST_OS_RELEASE:-}" ]; then
+        archivo="$AIO_TEST_OS_RELEASE"
+    fi
+    [ -r "$archivo" ] || return 1
+    local ID= VERSION_ID=
+    . "$archivo"
+    [ "$ID" = ubuntu ] && [[ "$VERSION_ID" =~ ^[0-9]{2,}\.[0-9]{2}$ ]] &&
+        dpkg --compare-versions "$VERSION_ID" ge 26.04
+)
+
+instalar_ghostty_ubuntu() (
+    local preferencias simulation
+    preferencias=$(mktemp) || return 1
+    trap 'rm -f -- "$preferencias"' EXIT
+    {
+        printf '%s\n' 'Package: ghostty' 'Pin: release o=Ubuntu' 'Pin-Priority: 990' ''
+        printf '%s\n' 'Package: ghostty' 'Pin: version *' 'Pin-Priority: -1' ''
+        if [ -r /etc/apt/preferences ]; then
+            cat /etc/apt/preferences
+        fi
+    } > "$preferencias" || return 1
+    info "Simulando instalación de ghostty..."
+    if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-install-ghostty" 60 apt-get -s -o "Dir::Etc::Preferences=$preferencias" --no-remove install ghostty 2>&1); then
+        err "No se pudo simular la instalación de ghostty."
+        printf '%s\n' "$simulation" >&2
+        return 1
+    fi
+    if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+        err "La instalación de ghostty propone eliminar paquetes. Se cancela por seguridad."
+        return 1
+    fi
+    run_privileged "apt-install-ghostty" 300 apt-get "${APT_OPTS[@]}" -o "Dir::Etc::Preferences=$preferencias" --no-remove install ghostty
+)
+
+instalar_aplicacion_recomendada() {
+    local identificador paquete simulation resultado=0
+    identificador="$1"
+    case "$identificador" in
+        audacity) paquete=audacity ;;
+        baobab) paquete=baobab ;;
+        btop) paquete=btop ;;
+        celluloid) paquete=celluloid ;;
+        chromium) paquete=chromium ;;
+        deluge) paquete=deluge ;;
+        firefox) paquete=firefox-esr ;;
+        flameshot) paquete=flameshot ;;
+        gnome-boxes) paquete=gnome-boxes ;;
+        gnome-camera) paquete=gnome-snapshot ;;
+        ghostty)
+            ubuntu_compatible_con_ghostty || {
+                err "La instalación de Ghostty desde APT requiere Ubuntu 26.04 o posterior."
+                return 2
+            }
+            paquete=ghostty
+            ;;
+        gimp) paquete=gimp ;;
+        gparted) paquete=gparted ;;
+        handbrake) paquete=handbrake ;;
+        hplip-gui) paquete=hplip-gui ;;
+        htop) paquete=htop ;;
+        kamoso) paquete=kamoso ;;
+        kdenlive) paquete=kdenlive ;;
+        kitty) paquete=kitty ;;
+        qbittorrent) paquete=qbittorrent ;;
+        retroarch) paquete=retroarch ;;
+        vlc) paquete=vlc ;;
+        *) err "Aplicación recomendada no permitida."; return 2 ;;
+    esac
+    if paquete_instalado "$paquete"; then
+        echo "##RECOMMENDED:installed:$identificador"
+        return 0
+    fi
+    asegurar_listas || return 1
+    if [ "$paquete" = ghostty ]; then
+        instalar_ghostty_ubuntu || return 1
+    else
+        info "Simulando instalación de $paquete..."
+        if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-install-$paquete" 60 apt-get -s --no-remove install "$paquete" 2>&1); then
+            err "No se pudo simular la instalación de $paquete."
+            printf '%s\n' "$simulation" >&2
+            return 1
+        fi
+        if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+            err "La instalación de $paquete propone eliminar paquetes. Se cancela por seguridad."
+            return 1
+        fi
+        info "Instalando $paquete desde los repositorios APT configurados..."
+        if ! run_privileged "apt-install-$paquete" 300 apt-get "${APT_OPTS[@]}" --no-remove install "$paquete"; then
+            err "No se pudo instalar $paquete."
+            return 1
+        fi
+        if ! paquete_instalado "$paquete"; then
+            err "APT terminó, pero no se pudo confirmar la instalación de $paquete."
+            return 1
+        fi
+    fi
+    echo "##RECOMMENDED:installed:$identificador"
+}
+
+# Auditoría dpkg obligatoria antes de cualquier operación APT
+_aio_dpkg_audit() {
+    local auditoria
+    if ! auditoria=$(LC_ALL=C run_privileged "dpkg-audit" 60 dpkg --audit 2>&1) || [ -n "$auditoria" ]; then
+        err "Hay una incidencia de dpkg pendiente. Revisa el diagnóstico antes de continuar."
+        [ -z "$auditoria" ] || printf '%s\n' "$auditoria" >&2
+        return 1
+    fi
+}
+
+asegurar_listas() {
+    [ "$LISTAS_ACTUALIZADAS" -eq 1 ] && return 0
+    if [ "$APT_RUTINA" -eq 0 ]; then
+        _aio_dpkg_audit || return 1
+    fi
+    info "Sincronizando listas de paquetes (apt-get update)..."
+    if run_privileged "apt-update" 120 apt-get --error-on=any update; then
+        LISTAS_ACTUALIZADAS=1
+        return 0
+    fi
+    err "Error al actualizar las listas de paquetes. Comprueba tu conexión."
+    return 1
+}
+
+refrescar_indices_diagnostico() {
+    local auditoria codigo=0
+    auditoria=$(LC_ALL=C run_privileged "dpkg-audit" 60 dpkg --audit 2>&1) || codigo=$?
+    printf '##DIAGNOSTIC_DPKG:%s:' "$codigo"
+    printf '%s' "${auditoria:0:500}" | base64 -w0
+    printf '\n'
+    if ! run_privileged "apt-update" 180 apt-get -o APT::Update::Error-Mode=any update; then
+        err "No se pudieron actualizar todos los índices APT."
+        return 1
+    fi
+    echo "##DIAGNOSTIC_APT:updated"
+}
+
+# Instala un paquete (nombre Debian) si falta. $1 = paquete, $2 = aviso si falla
+# Simulación obligatoria con --only-upgrade --no-remove antes de instalar
+instalar_paquete_si_falta() {
+    local pkg="$1" aviso="$2" simulation
+    if paquete_instalado "$pkg"; then
+        ok "'${pkg}' ya está instalado."
+        return 0
+    fi
+    info "'${pkg}' no detectado. Simulando instalación..."
+    if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-install-$pkg" 60 apt-get -s --no-remove install "$pkg" 2>&1); then
+        err "No se pudo simular la instalación de $pkg."
+        printf '%s\n' "$simulation" >&2
+        return 1
+    fi
+    if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+        err "La instalación de $pkg propone eliminar paquetes. Se cancela por seguridad."
+        return 1
+    fi
+    info "Instalando $pkg..."
+    if ! run_privileged "apt-install-$pkg" 300 apt-get "${APT_OPTS[@]}" --no-remove install "$pkg"; then
+        warn "$aviso"
+        return 1
+    fi
+    if paquete_instalado "$pkg"; then
+        ok "'${pkg}' se instaló correctamente."
+    else
+        warn "$aviso"
+        return 1
+    fi
+}
+
+paquete_appimage() {
+    local paquete
+    for paquete in libfuse2t64 libfuse2; do
+        if apt-cache show "$paquete" 2>/dev/null | grep -q "^Package: ${paquete}$"; then
+            printf '%s\n' "$paquete"
+            return 0
+        fi
+    done
+    return 1
+}
+
+debian_backports_codename() (
+    local archivo=/etc/os-release codename
+    if [ "$EUID" -ne 0 ] && [ -n "${AIO_TEST_OS_RELEASE:-}" ]; then
+        archivo="$AIO_TEST_OS_RELEASE"
+    fi
+    [ -r "$archivo" ] || return 1
+    local ID= VERSION_CODENAME= DEBIAN_CODENAME=
+    . "$archivo"
+    case "$ID" in
+        debian) codename=$VERSION_CODENAME ;;
+        ayusos) codename=${DEBIAN_CODENAME:-$VERSION_CODENAME} ;;
+        *) err "La instalación del kernel desde Backports solo está disponible en Debian y AyusOS Linux."; return 1 ;;
+    esac
+    if [[ ! "$codename" =~ ^[a-z][a-z0-9-]*$ ]]; then
+        err "No se pudo determinar de forma segura la versión de Debian."
+        return 1
+    fi
+    printf '%s\n' "$codename"
+)
+
+kernel_backports_package() {
+    case "$(dpkg --print-architecture)" in
+        amd64)   printf '%s\n' linux-image-amd64 ;;
+        arm64)   printf '%s\n' linux-image-arm64 ;;
+        armhf)   printf '%s\n' linux-image-armmp ;;
+        i386)    printf '%s\n' linux-image-686-pae ;;
+        ppc64el) printf '%s\n' linux-image-powerpc64le ;;
+        riscv64) printf '%s\n' linux-image-riscv64 ;;
+        s390x)   printf '%s\n' linux-image-s390x ;;
+        *)
+            err "La arquitectura $(dpkg --print-architecture) no tiene un kernel Backports compatible configurado."
+            return 1
+            ;;
+    esac
+}
+
+paquete_disponible_en_suite() {
+    local paquete="$1" suite="$2"
+    apt-cache madison "$paquete" 2>/dev/null |
+        awk -F'|' -v suite="$suite" 'index($3, suite "/") { disponible=1 } END { exit !disponible }'
+}
+
+asegurar_fuente_backports() {
+    local suite="$1"
+    local dir=/etc/apt/sources.list.d
+    local archivo="$dir/aio-debian-gui-2-backports.sources"
+    local temporal
+
+    if [ -e "$archivo" ]; then
+        if grep -Fxq "Types: deb" "$archivo" &&
+           grep -Fxq "URIs: http://deb.debian.org/debian" "$archivo" &&
+           grep -Fxq "Suites: $suite" "$archivo" &&
+           grep -Fxq "Components: main" "$archivo" &&
+           grep -Fxq "Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg" "$archivo"; then
+            return 0
+        fi
+        err "$archivo existe, pero no coincide con la fuente Backports gestionada por AiO."
+        return 1
+    fi
+
+    if ! install -d -o root -g root -m 0755 "$dir"; then
+        err "No se pudo preparar el directorio de repositorios APT."
+        return 1
+    fi
+    temporal=$(mktemp "$dir/.aio-debian-gui-2-backports.XXXXXX") || {
+        err "No se pudo crear la fuente de Debian Backports."
+        return 1
+    }
+    if ! cat > "$temporal" <<EOF
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: $suite
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+EOF
+    then
+        rm -f -- "$temporal"
+        err "No se pudo escribir la fuente de Debian Backports."
+        return 1
+    fi
+    if ! chmod 0644 "$temporal" || ! chown root:root "$temporal" || ! mv -f -- "$temporal" "$archivo"; then
+        rm -f -- "$temporal"
+        err "No se pudo activar la fuente de Debian Backports."
+        return 1
+    fi
+    LISTAS_ACTUALIZADAS=0
+    info "Se añadió la fuente oficial $suite."
+}
+
+versiones_paquetes() {
+    local paquete version
+    for paquete in "$@"; do
+        version=$(dpkg-query -W -f='${Version}' "$paquete" 2>/dev/null || true)
+        printf '%s=%s\n' "$paquete" "$version"
+    done
+}
+
+# Añade 'contrib' y 'non-free' a los repositorios oficiales de Debian.
+# Devuelve 0 si cambió, 1 si no había cambios y 2 si falló.
+# Soporta formato clásico (.list) y deb822 (.sources).
+anadir_componentes() {
+    local f="$1" temporal backup_tmp
+    [ -f "$f" ] && [ ! -L "$f" ] || {
+        err "Fuente APT no válida o enlace simbólico: $f"
+        return 2
+    }
+    temporal=$(mktemp "${f}.aio.XXXXXX") || {
+        err "No se pudo preparar la actualización de $f."
+        return 2
+    }
+
+    case "$f" in
+        *.sources)
+            # Procesa cada stanza Deb822 por separado. Solo modifica Components
+            # cuando la stanza contiene una URI oficial de Debian.
+            if ! awk '
+                function emitir( i, uri_activa, debian, linea) {
+                    if (n == 0) return
+                    uri_activa = 0
+                    debian = 0
+                    for (i = 1; i <= n; i++) {
+                        linea = stanza[i]
+                        if (linea ~ /^URIs:[[:space:]]*/) {
+                            uri_activa = 1
+                            if (linea ~ /(debian\.org|\/debian\/?([[:space:]]|$))/) debian = 1
+                        } else if (linea ~ /^[[:space:]]+/) {
+                            if (uri_activa && linea ~ /(debian\.org|\/debian\/?([[:space:]]|$))/) debian = 1
+                        } else {
+                            uri_activa = 0
+                        }
+                    }
+                    if (debian) {
+                        for (i = 1; i <= n; i++) {
+                            if (stanza[i] ~ /^Components:[[:space:]]*/) {
+                                if (stanza[i] !~ /(^|[[:space:]])contrib([[:space:]]|$)/) stanza[i] = stanza[i] " contrib"
+                                if (stanza[i] !~ /(^|[[:space:]])non-free([[:space:]]|$)/) stanza[i] = stanza[i] " non-free"
+                            }
+                        }
+                    }
+                    for (i = 1; i <= n; i++) print stanza[i]
+                    delete stanza
+                    n = 0
+                }
+                /^[[:space:]]*$/ { emitir(); print; next }
+                { stanza[++n] = $0 }
+                END { emitir() }
+            ' "$f" > "$temporal"; then
+                rm -f -- "$temporal"
+                err "No se pudo generar la nueva fuente APT: $f"
+                return 2
+            fi
+            ;;
+        *.list)
+            # Solo líneas deb/deb-src de Debian que tengan el componente 'main'.
+            if ! sed -E '/^[[:space:]]*deb(-src)?[[:space:]].*(debian\.org|\/debian\/?[[:space:]])/ {
+                /[[:space:]]main([[:space:]]|$)/ {
+                    /[[:space:]]contrib([[:space:]]|$)/! s/[[:space:]]*$/ contrib/
+                    /[[:space:]]non-free([[:space:]]|$)/! s/[[:space:]]*$/ non-free/
+                }
+            }' "$f" > "$temporal"; then
+                rm -f -- "$temporal"
+                err "No se pudo generar la nueva fuente APT: $f"
+                return 2
+            fi
+            ;;
+        *)
+            rm -f -- "$temporal"
+            return 1
+            ;;
+    esac
+
+    if cmp -s "$f" "$temporal"; then
+        rm -f -- "$temporal"
+        return 1
+    fi
+    if ! chmod --reference="$f" "$temporal"; then
+        rm -f -- "$temporal"
+        err "No se pudieron conservar los permisos de $f."
+        return 2
+    fi
+    if [ "$EUID" -eq 0 ] && ! chown --reference="$f" "$temporal"; then
+        rm -f -- "$temporal"
+        err "No se pudo conservar el propietario de $f."
+        return 2
+    fi
+
+    backup_tmp=$(mktemp "${f}.bak.XXXXXX") || {
+        rm -f -- "$temporal"
+        err "No se pudo preparar el respaldo de $f."
+        return 2
+    }
+    if ! cp -a -- "$f" "$backup_tmp"; then
+        rm -f -- "$temporal" "$backup_tmp"
+        err "No se pudo crear el respaldo de $f."
+        return 2
+    fi
+    if [ -e "${f}.bak" ] && ! mv -f -- "${f}.bak" "${f}.bak.previous"; then
+        rm -f -- "$temporal" "$backup_tmp"
+        err "No se pudo conservar el respaldo anterior de $f."
+        return 2
+    fi
+    if ! mv -f -- "$backup_tmp" "${f}.bak"; then
+        rm -f -- "$temporal" "$backup_tmp"
+        err "No se pudo publicar el respaldo de $f."
+        return 2
+    fi
+    if ! mv -f -- "$temporal" "$f"; then
+        rm -f -- "$temporal"
+        err "No se pudo sustituir la fuente APT: $f"
+        return 2
+    fi
+    return 0
+}
+
+# ------------------------------------------------------------------------------
+# Pasos
+# ------------------------------------------------------------------------------
+paso_repos() {
+    if [ "$(leer_distribucion)" = ubuntu ]; then
+        paso_ubuntu_repos
+        return $?
+    fi
+    info "Verificando los repositorios 'contrib' y 'non-free'..."
+    local cambios=0 fallos=0 f estado
+    shopt -s nullglob
+    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+        [ -f "$f" ] || continue
+        anadir_componentes "$f"; estado=$?
+        case "$estado" in
+            0)
+                ok "Actualizado: $f (copia en ${f}.bak)"
+                cambios=1
+                ;;
+            1) ;;
+            *) fallos=1 ;;
+        esac
+    done
+    shopt -u nullglob
+    [ "$fallos" -eq 0 ] || return 1
+
+    if [ "$cambios" -eq 0 ]; then
+        ok "'contrib' y 'non-free' ya estaban configurados."
+    else
+        LISTAS_ACTUALIZADAS=0   # hay que volver a sincronizar las listas
+    fi
+}
+
+fuente_debian_relevante() {
+    local f="$1"
+    case "$f" in
+        *.sources)
+            grep -qiE '^URIs:.*(debian\.org|/debian/?([[:space:]]|$))' "$f" &&
+                grep -qE '^Components:.*(^|[[:space:]])main([[:space:]]|$)' "$f"
+            ;;
+        *.list)
+            grep -qE '^[[:space:]]*deb(-src)?[[:space:]].*(debian\.org|/debian/?[[:space:]]).*([[:space:]])main([[:space:]]|$)' "$f"
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+estado_repos() {
+    if [ "$(leer_distribucion)" = ubuntu ]; then
+        estado_ubuntu_repos "${1:-/etc/apt}"
+        return $?
+    fi
+    local root="${1:-/etc/apt}" f temporal relevantes=0 pendientes=0 indice=0
+    local -a fuentes
+    shopt -s nullglob
+    fuentes=("$root/sources.list" "$root"/sources.list.d/*.list "$root"/sources.list.d/*.sources)
+    shopt -u nullglob
+
+    temporal=$(mktemp -d) || return 1
+    for f in "${fuentes[@]}"; do
+        [ -f "$f" ] || continue
+        fuente_debian_relevante "$f" || continue
+        relevantes=1
+        indice=$((indice + 1))
+        local copia="$temporal/$indice-$(basename "$f")" estado
+        if ! cp -- "$f" "$copia"; then
+            rm -rf -- "$temporal"
+            return 1
+        fi
+        anadir_componentes "$copia"; estado=$?
+        case "$estado" in
+            0) pendientes=1; break ;;
+            1) ;;
+            *) rm -rf -- "$temporal"; return 1 ;;
+        esac
+    done
+    rm -rf -- "$temporal"
+    [ "$relevantes" -eq 1 ] && [ "$pendientes" -eq 0 ]
+}
+
+paso_tools() {
+    asegurar_listas || return 1
+    local r=0
+    instalar_paquete_si_falta libnotify-bin "No se pudo instalar 'libnotify-bin'; no se podrán mostrar avisos del mantenimiento programado." || r=1
+    instalar_paquete_si_falta fastfetch   "No se pudo instalar 'fastfetch'. Puede que no esté disponible en tus repositorios." || r=1
+    if paquete_instalado libfuse2 || paquete_instalado libfuse2t64; then
+        ok "El soporte FUSE 2 para AppImage ya está instalado."
+    else
+        local paquete
+        if paquete=$(paquete_appimage); then
+            instalar_paquete_si_falta "$paquete" "No se pudo instalar el soporte FUSE 2 para AppImage." || r=1
+        else
+            warn "No se encontró libfuse2 ni libfuse2t64 en los repositorios."
+            r=1
+        fi
+    fi
+    return $r
+}
+
+estado_tools() {
+    local paquete
+    for paquete in libnotify-bin fastfetch; do
+        paquete_instalado "$paquete" || return 1
+    done
+    paquete_instalado libfuse2 || paquete_instalado libfuse2t64
+}
+
+paso_backports_kernel_mesa() {
+    local codename suite kernel paquete apt_status antes despues simulation
+    local -a paquetes especificaciones
+
+    codename=$(debian_backports_codename) || return 1
+    suite="${codename}-backports"
+    kernel=$(kernel_backports_package) || return 1
+    asegurar_listas || return 1
+
+    if ! paquete_disponible_en_suite "$kernel" "$suite" ||
+       ! paquete_disponible_en_suite libgl1-mesa-dri "$suite"; then
+        asegurar_fuente_backports "$suite" || return 1
+        asegurar_listas || return 1
+    fi
+    if ! paquete_disponible_en_suite "$kernel" "$suite"; then
+        err "No se encontró $kernel en $suite para esta arquitectura."
+        return 1
+    fi
+    if ! paquete_disponible_en_suite libgl1-mesa-dri "$suite"; then
+        err "No se encontró libgl1-mesa-dri en $suite."
+        return 1
+    fi
+
+    paquetes=("$kernel" libgl1-mesa-dri)
+    for paquete in mesa-vulkan-drivers mesa-va-drivers mesa-vdpau-drivers; do
+        if paquete_disponible_en_suite "$paquete" "$suite"; then
+            paquetes+=("$paquete")
+        else
+            info "'$paquete' no está disponible en $suite; se omitirá."
+        fi
+    done
+
+    especificaciones=()
+    for paquete in "${paquetes[@]}"; do
+        especificaciones+=("$paquete/$suite")
+    done
+    antes=$(versiones_paquetes "${paquetes[@]}")
+
+    info "Simulando instalación del kernel y controladores Mesa desde $suite..."
+    if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-backports-kernel-mesa" 60 apt-get -s -t "$suite" install "${especificaciones[@]}" 2>&1); then
+        err "No se pudo simular la instalación desde $suite."
+        printf '%s\n' "$simulation" >&2
+        return 1
+    fi
+    if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+        err "La instalación desde $suite propone eliminar paquetes. Se cancela por seguridad."
+        return 1
+    fi
+
+    info "Instalando el kernel y los controladores Mesa desde $suite..."
+    if run_privileged "apt-install-backports-kernel-mesa" 300 apt-get "${APT_OPTS[@]}" -t "$suite" install "${especificaciones[@]}"; then
+        apt_status=0
+    else
+        apt_status=$?
+    fi
+
+    despues=$(versiones_paquetes "${paquetes[@]}")
+    if [ "$antes" != "$despues" ]; then
+        REINICIO_REQUERIDO=1
+        echo "##REBOOT:1"
+    fi
+    if [ "$apt_status" -ne 0 ]; then
+        err "No se pudieron instalar el kernel y los controladores Mesa desde $suite."
+        return 1
+    fi
+
+    if [ "$REINICIO_REQUERIDO" -eq 1 ]; then
+        ok "Kernel y controladores Mesa instalados desde $suite. Se recomienda reiniciar."
+    else
+        ok "El kernel y los controladores Mesa de $suite ya estaban al día."
+    fi
+}
+
+
+# Reversión conservadora: no elimina el kernel en ejecución ni cambia GRUB.
+version_stable_paquete() {
+    local paquete="$1" codename="$2" version origin best=""
+    while IFS='|' read -r _ version origin; do
+        version=${version//[[:space:]]/}
+        if [[ "$origin" =~ (^|[[:space:]])($codename|$codename-security|$codename-updates)/ ]] &&
+           [[ "$version" =~ ^[0-9A-Za-z.+:~_-]+$ ]]; then
+            if [ -z "$best" ] || dpkg --compare-versions "$version" gt "$best"; then
+                best="$version"
+            fi
+        fi
+    done < <(LC_ALL=C apt-cache madison "$paquete" 2>/dev/null)
+    [ -n "$best" ] || return 1
+    printf '%s\n' "$best"
+}
+
+plan_revertir_backports() {
+    local codename kernel headers paquete stable installed spec simulation
+    local -a paquetes especificaciones
+    codename=$(debian_backports_codename) || return 1
+    kernel=$(kernel_backports_package) || return 1
+    headers=${kernel/linux-image/linux-headers}
+    # Evitar la reversión automática de hardware gráfico propietario.
+    if paquete_instalado nvidia-driver ||
+       paquete_instalado nvidia-kernel-dkms ||
+       paquete_instalado nvidia-open-kernel-dkms; then
+        err "Hay un controlador NVIDIA: requiere revisión manual de DKMS/PRIME."
+        return 1
+    fi
+    if command -v dkms >/dev/null 2>&1 && [ -n "$(dkms status 2>/dev/null)" ]; then
+        err "Hay módulos DKMS externos. Se requiere revisión manual."
+        return 1
+    fi
+    paquetes=("$kernel" "$headers" libgl1-mesa-dri)
+    for paquete in mesa-vulkan-drivers mesa-va-drivers mesa-vdpau-drivers \
+        libegl-mesa0 libglx-mesa0 libgbm1 libglapi-mesa libosmesa6 libxatracker2 \
+        mesa-libgallium mesa-opencl-icd; do
+        if paquete_instalado "$paquete"; then paquetes+=("$paquete"); fi
+    done
+    especificaciones=()
+    for paquete in "${paquetes[@]}"; do
+        stable=$(version_stable_paquete "$paquete" "$codename") || {
+            err "No se encontró versión Stable de $paquete. Ningún cambio aplicado."
+            return 1
+        }
+        especificaciones+=("$paquete=$stable")
+        installed=$(dpkg-query -W -f='${Version}' "$paquete" 2>/dev/null || true)
+        info "$paquete: ${installed:-no instalado} -> $stable"
+    done
+    if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-revertir-backports" 60 apt-get -s -o Debug::NoLocking=1 --allow-downgrades install "${especificaciones[@]}" 2>&1); then
+        err "Falló la simulación APT; no se realizará ningún cambio."
+        printf '%s\n' "$simulation"
+        return 1
+    fi
+    if grep -Eq '^(Remv|Purg) ' <<<"$simulation"; then
+        err "APT propone eliminar paquetes. Reversión bloqueada."
+        printf '%s\n' "$simulation"
+        return 1
+    fi
+    info "Simulación validada: no se eliminarán paquetes ni kernels instalados."
+    for spec in "${especificaciones[@]}"; do
+        printf '##STABLE:%s\n' "$spec"
+    done
+}
+
+paso_revertir_backports() {
+    local codename kernel headers paquete stable
+    local -a paquetes specs
+    asegurar_listas || return 1
+    codename=$(debian_backports_codename) || return 1
+    kernel=$(kernel_backports_package) || return 1
+    headers=${kernel/linux-image/linux-headers}
+    plan_revertir_backports || return 1
+    paquetes=("$kernel" "$headers" libgl1-mesa-dri)
+    for paquete in mesa-vulkan-drivers mesa-va-drivers mesa-vdpau-drivers \
+        libegl-mesa0 libglx-mesa0 libgbm1 libglapi-mesa libosmesa6 libxatracker2 \
+        mesa-libgallium mesa-opencl-icd; do
+        if paquete_instalado "$paquete"; then paquetes+=("$paquete"); fi
+    done
+    specs=()
+    for paquete in "${paquetes[@]}"; do
+        stable=$(version_stable_paquete "$paquete" "$codename") || return 1
+        specs+=("$paquete=$stable")
+    done
+    info "Instalando kernel y Mesa de Debian Stable..."
+    if ! run_privileged "apt-install-revertir-backports" 300 apt-get "${APT_OPTS[@]}" --allow-downgrades install "${specs[@]}"; then
+        err "APT no completó la transición a Stable."
+        return 1
+    fi
+    REINICIO_REQUERIDO=1
+    echo "##REBOOT:1"
+    warn "Kernel Backports conservado como respaldo. GRUB no se ha modificado."
+    warn "Reinicia, selecciona el kernel Stable en GRUB y verifica uname -r."
+    warn "No elimines el kernel anterior sin comprobar que el nuevo arranca."
+    ok "Kernel y Mesa Stable preparados; arranque del kernel Stable pendiente."
+}
+
+paquete_instalado_en_suite() {
+    local paquete="$1" suite="$2" instalado
+    paquete_instalado "$paquete" || return 1
+    instalado=$(dpkg-query -W -f='${Version}' "$paquete" 2>/dev/null) || return 1
+    [ -n "$instalado" ] || return 1
+    apt-cache madison "$paquete" 2>/dev/null |
+        awk -F'|' -v version="$instalado" -v suite="$suite" '
+            {
+                actual=$2
+                gsub(/^[ \t]+|[ \t]+$/, "", actual)
+                if (actual == version && index($3, suite "/")) encontrado=1
+            }
+            END { exit !encontrado }
+        '
+}
+
+estado_backports() {
+    local codename suite kernel paquete
+    codename=$(debian_backports_codename 2>/dev/null) || return 1
+    suite="${codename}-backports"
+    kernel=$(kernel_backports_package 2>/dev/null) || return 1
+
+    for paquete in "$kernel" libgl1-mesa-dri; do
+        paquete_instalado_en_suite "$paquete" "$suite" || return 1
+    done
+    for paquete in mesa-vulkan-drivers mesa-va-drivers mesa-vdpau-drivers; do
+        if paquete_disponible_en_suite "$paquete" "$suite"; then
+            paquete_instalado_en_suite "$paquete" "$suite" || return 1
+        fi
+    done
+}
+
+paso_flatpak_setup() {
+    if command -v flatpak &> /dev/null; then
+        ok "Flatpak ya está instalado."
+    else
+        asegurar_listas || return 1
+        local simulation
+        info "Simulando instalación de flatpak y ca-certificates..."
+        if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-install-flatpak" 60 apt-get -s --no-remove install flatpak ca-certificates 2>&1); then
+            err "No se pudo simular la instalación de flatpak."
+            printf '%s\n' "$simulation" >&2
+            return 1
+        fi
+        if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+            err "La instalación de flatpak propone eliminar paquetes. Se cancela por seguridad."
+            return 1
+        fi
+        info "Instalando flatpak..."
+        if ! run_privileged "apt-install-flatpak" 300 apt-get "${APT_OPTS[@]}" --no-remove install flatpak ca-certificates; then
+            err "No se pudo instalar Flatpak. Comprueba tus repositorios."
+            return 1
+        fi
+        if ! command -v flatpak &> /dev/null; then
+            err "No se pudo instalar Flatpak. Comprueba tus repositorios."
+            return 1
+        fi
+        ok "Flatpak instalado correctamente."
+    fi
+
+    # Aunque Flatpak ya exista, el remoto Flathub puede no estar configurado.
+    if flatpak remotes --system --columns=name 2>/dev/null | grep -qx 'flathub'; then
+        ok "Repositorio Flathub ya configurado."
+        return 0
+    fi
+    info "Añadiendo el repositorio de Flathub..."
+    update-ca-certificates &> /dev/null
+    if flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo; then
+        ok "Repositorio Flathub configurado con éxito."
+    else
+        err "No se pudo añadir Flathub (error de certificado o de red)."
+        err "Fecha del sistema: $(date)"
+        err "Reloj sincronizado: $(timedatectl show -p NTPSynchronized --value 2>/dev/null || echo desconocido)"
+        err "Si la fecha es correcta, puede que tu red intercepte HTTPS (proxy/antivirus)."
+        err "Reintenta luego con: sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
+        return 1
+    fi
+}
+
+paso_gnome_plugin() {
+    command -v flatpak &> /dev/null || { info "Flatpak no está instalado. Omitiendo el plugin de GNOME Software."; return 0; }
+    paquete_instalado gnome-shell || { info "GNOME no detectado. Omitiendo."; return 0; }
+    if paquete_instalado gnome-software-plugin-flatpak; then
+        ok "'gnome-software-plugin-flatpak' ya está instalado."
+        return 0
+    fi
+    asegurar_listas || return 1
+
+    local simulation
+    info "Simulando instalación de gnome-software-plugin-flatpak..."
+    if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-install-gnome-software-plugin-flatpak" 60 apt-get -s --no-remove install gnome-software-plugin-flatpak 2>&1); then
+        err "No se pudo simular la instalación de gnome-software-plugin-flatpak."
+        printf '%s\n' "$simulation" >&2
+        return 1
+    fi
+    if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+        err "La instalación de gnome-software-plugin-flatpak propone eliminar paquetes. Se cancela por seguridad."
+        return 1
+    fi
+    info "Instalando gnome-software-plugin-flatpak..."
+    if ! run_privileged "apt-install-gnome-software-plugin-flatpak" 300 apt-get "${APT_OPTS[@]}" --no-remove install gnome-software-plugin-flatpak; then
+        err "No se pudo instalar el plugin. Comprueba tus repositorios."
+        return 1
+    fi
+    if paquete_instalado gnome-software-plugin-flatpak; then
+        ok "Plugin instalado correctamente."
+        info "Cierra y vuelve a abrir GNOME Software (o reinicia la sesión) para verlo."
+    else
+        err "No se pudo instalar el plugin. Comprueba tus repositorios."
+        return 1
+    fi
+}
+
+paso_ext_manager() {
+    paquete_instalado gnome-shell || { info "GNOME no detectado. Omitiendo."; return 0; }
+    if paquete_instalado gnome-shell-extension-manager; then
+        ok "'gnome-shell-extension-manager' ya está instalado."
+        return 0
+    fi
+    asegurar_listas || return 1
+
+    # No está disponible en versiones antiguas de Debian
+    if ! apt-cache show gnome-shell-extension-manager &> /dev/null; then
+        err "'gnome-shell-extension-manager' no está disponible en tus repositorios."
+        return 1
+    fi
+
+    local simulation
+    info "Simulando instalación de gnome-shell-extension-manager..."
+    if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-install-gnome-shell-extension-manager" 60 apt-get -s --no-remove install gnome-shell-extension-manager 2>&1); then
+        err "No se pudo simular la instalación de gnome-shell-extension-manager."
+        printf '%s\n' "$simulation" >&2
+        return 1
+    fi
+    if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+        err "La instalación de gnome-shell-extension-manager propone eliminar paquetes. Se cancela por seguridad."
+        return 1
+    fi
+    info "Instalando gnome-shell-extension-manager..."
+    if ! run_privileged "apt-install-gnome-shell-extension-manager" 300 apt-get "${APT_OPTS[@]}" --no-remove install gnome-shell-extension-manager; then
+        err "No se pudo instalar Extension Manager. Comprueba tus repositorios."
+        return 1
+    fi
+    if paquete_instalado gnome-shell-extension-manager; then
+        ok "Extension Manager instalado correctamente."
+    else
+        err "No se pudo instalar Extension Manager. Comprueba tus repositorios."
+        return 1
+    fi
+}
+
+instalar_extension_gnome() {
+    local tarea=$1 uuid lista
+    uuid=${EXTENSIONES_GNOME[$tarea]:-}
+    [ -n "$uuid" ] || { err "Extensión de GNOME no permitida."; return 2; }
+    paquete_instalado gnome-shell || { info "GNOME no detectado. Omitiendo."; return 0; }
+    command -v gnome-extensions >/dev/null 2>&1 || {
+        err "No se encontró gnome-extensions en el sistema."
+        return 1
+    }
+
+    lista=$(ejecutar_como_usuario_solicitante python3 -I "$GNOME_EXTENSIONS_MODULE" list 2>/dev/null || true)
+    if grep -Fxq "$uuid" <<< "$lista"; then
+        ok "La extensión $uuid ya está instalada."
+        return 0
+    fi
+
+    info "GNOME Shell mostrará una confirmación para instalar y activar $uuid..."
+    ejecutar_como_usuario_solicitante python3 -I "$GNOME_EXTENSIONS_MODULE" \
+        install-remote "$tarea" || return 1
+    ok "Extensión $uuid instalada y activada para el usuario."
+}
+
+estado_gnome_plugin() {
+    paquete_instalado gnome-software-plugin-flatpak
+}
+
+estado_ext_manager() {
+    paquete_instalado gnome-shell-extension-manager
+}
+
+huella_plan_apt() {
+    local plan
+    plan=$(LC_ALL=C awk '/^(Inst|Remv|Purg) /' | sha256sum) || return 1
+    printf '%s\n' "${plan%% *}"
+}
+
+ejecutar_upgrade_apt() (
+    local registro codigo
+    registro=$(mktemp) || return 1
+    trap 'rm -f -- "$registro"' EXIT
+    local -a comando=(apt-get "${APT_OPTS[@]}" -o DPkg::Lock::Timeout=120
+                      upgrade --with-new-pkgs --no-remove)
+
+    # Mantener la consola en directo y conservar el motivo exacto de APT.
+    if run_privileged "apt-upgrade" 0 "${comando[@]}" 2>&1 | tee "$registro"; then
+        codigo=${PIPESTATUS[0]}
+    else
+        codigo=${PIPESTATUS[0]}
+    fi
+    [ "$codigo" -ne 0 ] || return 0
+    if [ "$APT_RUTINA" -ne 1 ] || [ "$codigo" -ne 100 ] ||
+       ! grep -Eq '^E: dpkg was interrupted, you must manually run .*dpkg --configure -a' "$registro"; then
+        return "$codigo"
+    fi
+
+    warn "APT ha detectado una operación de dpkg interrumpida. Terminando de configurar los paquetes pendientes…"
+    # dpkg conserva sus propios bloqueos y rechaza la reparación si otro
+    # proceso ha tomado el control entre la comprobación y este comando.
+    run_privileged "dpkg-configure-pending" 0 dpkg --force-confdef --force-confold --configure -a </dev/null ||
+        return 1
+    info "Configuración pendiente completada. Reintentando la actualización una vez…"
+    run_privileged "apt-upgrade" 0 "${comando[@]}"
+)
+
+paso_upgrade() {
+    asegurar_listas || return 1
+    if [ "$APT_RUTINA" -eq 0 ]; then
+        local simulation plan
+        if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-upgrade" 60 apt-get -s -o Debug::NoLocking=1 upgrade --with-new-pkgs --no-remove 2>&1); then
+            err "No se pudo simular la actualización con los índices actuales."
+            printf '%s\n' "$simulation"
+            return 1
+        fi
+        if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+            err "La actualización propone eliminar paquetes y se ha bloqueado."
+            return 1
+        fi
+        plan=$(huella_plan_apt <<< "$simulation") || return 1
+        if [ -n "$UPGRADE_PLAN" ] && [ "$plan" != "$UPGRADE_PLAN" ]; then
+            err "El plan APT ha cambiado. Repite las comprobaciones y revisa la nueva vista previa antes de actualizar."
+            return 1
+        fi
+    fi
+    info "Actualizando los paquetes del sistema (apt-get upgrade --with-new-pkgs --no-remove)..."
+    # Desempaquetar y configurar paquetes puede superar varios minutos.
+    # APT debe terminar por sí mismo para no dejar dpkg a medio configurar.
+    if ! ejecutar_upgrade_apt; then
+        err "Error durante la actualización de paquetes."
+        return 1
+    fi
+    ok "Paquetes actualizados."
+}
+
+paso_autoremove() {
+    limpiar_dependencias --no-purge
+}
+
+paso_autopurge() {
+    limpiar_dependencias --purge
+}
+
+limpiar_dependencias() {
+    local modo="$1"
+    info "Limpiando dependencias huérfanas (apt-get autoremove $modo)..."
+    local -a conservar=()
+    local paquete
+    # needrestart y libnotify-bin son necesarios para el programador en AppImage/Flatpak.
+    for paquete in libnotify-bin needrestart; do
+        paquete_instalado "$paquete" && conservar+=("${paquete}+")
+    done
+    if [ "$APT_RUTINA" -eq 0 ] || [ "$modo" != --no-purge ]; then
+        local simulation plan cambios respuesta aprobado="$AUTOREMOVE_PLAN"
+        while :; do
+            if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-autoremove-$modo" 60 apt-get -s -o Debug::NoLocking=1 autoremove "$modo" "${conservar[@]}" </dev/null 2>&1); then
+                err "No se pudo simular la limpieza de dependencias."
+                printf '%s\n' "$simulation"
+                return 1
+            fi
+            plan=$(huella_plan_apt <<< "$simulation") || return 1
+            [ "$plan" = "$aprobado" ] && break
+            if [ "$REVISAR_LIMPIEZA" -ne 1 ] || [ -z "$aprobado" ]; then
+                err "Limpieza detenida: revisa y confirma de nuevo el plan de autoremove antes de eliminar paquetes."
+                return 1
+            fi
+            cambios=$(LC_ALL=C awk '/^(Inst|Remv|Purg) /' <<< "$simulation") || return 1
+            if [ -z "$cambios" ]; then
+                ok "No quedan dependencias huérfanas que limpiar."
+                return 0
+            fi
+            local detalle
+            detalle=$(printf '%s' "$cambios" | base64 -w0) || return 1
+            printf '##CLEANUP-REVIEW:%s:%s:%s\n' "$modo" "$plan" "$detalle"
+            if ! IFS= read -r -t 300 -u "${_aio_review_fd:-8}" respuesta; then
+                err "No se recibió una respuesta para el nuevo plan de limpieza."
+                return 1
+            fi
+            if [ "$respuesta" = "omitir" ]; then
+                warn "Se omitió la limpieza de dependencias por decisión del usuario."
+                return 3
+            fi
+            if [ "$respuesta" != "$plan" ]; then
+                err "La respuesta no coincide con el plan de limpieza."
+                return 1
+            fi
+            aprobado="$plan"
+        done
+    fi
+    if ! run_privileged "apt-autoremove-$modo" 0 apt-get "${APT_OPTS[@]}" -o DPkg::Lock::Timeout=60 autoremove "$modo" "${conservar[@]}" </dev/null; then
+        err "No se pudieron eliminar las dependencias huérfanas."
+        return 1
+    fi
+    ok "Dependencias huérfanas eliminadas."
+}
+
+paso_autoclean() {
+    info "Limpiando paquetes .deb obsoletos del caché (apt-get autoclean)..."
+    if ! run_privileged "apt-autoclean" 60 apt-get autoclean; then
+        err "No se pudo limpiar la caché de paquetes."
+        return 1
+    fi
+    ok "Limpieza realizada."
+}
+
+paso_clean_apt() {
+    info "Limpiando archivos .deb descargados del caché APT..."
+    if ! run_privileged "apt-clean" 60 apt-get clean; then
+        err "No se pudo limpiar la caché APT."
+        return 1
+    fi
+    ok "Caché APT limpia."
+}
+
+paso_limpiar_flatpak_sin_uso() {
+    if ! command -v flatpak &> /dev/null; then
+        info "Flatpak no está instalado en este sistema. Omitiendo..."
+        return 0
+    fi
+
+    local fallos=0 codigo=0
+    if flatpak --system uninstall --unused -y; then
+        ok "Runtimes Flatpak del sistema sin uso eliminados."
+    else
+        err "No se pudieron eliminar runtimes Flatpak del sistema sin uso."
+        fallos=1
+    fi
+    if ejecutar_flatpak_usuario uninstall --unused -y; then
+        ok "Runtimes Flatpak del usuario sin uso eliminados."
+    else
+        codigo=$?
+        if [ "$codigo" -ne 2 ]; then
+            err "No se pudieron eliminar runtimes Flatpak del usuario sin uso."
+            fallos=1
+        fi
+    fi
+    [ "$fallos" -eq 0 ] || return 1
+    ok "Limpieza de Flatpak finalizada."
+}
+
+paso_clean_flatpak() {
+    paso_limpiar_flatpak_sin_uso
+}
+
+paso_flatpak_update() {
+    if ! command -v flatpak &> /dev/null; then
+        info "Flatpak no está instalado en este sistema. Omitiendo..."
+        return 0
+    fi
+
+    local fallos=0 codigo=0
+    info "Actualizando instalación Flatpak del sistema..."
+    if ! flatpak --system update -y; then
+        err "Hubo problemas al actualizar la instalación Flatpak del sistema."
+        fallos=1
+    fi
+    if ejecutar_flatpak_usuario update -y; then
+        ok "Instalación Flatpak del usuario actualizada."
+    else
+        codigo=$?
+        if [ "$codigo" -ne 2 ]; then
+            err "Hubo problemas al actualizar la instalación Flatpak del usuario."
+            fallos=1
+        fi
+    fi
+    [ "$fallos" -eq 0 ] || return 1
+    ok "Actualización de Flatpak finalizada."
+}
+
+# Only snapd owns its revisions. Never remove files directly from /var/lib/snapd.
+limpiar_revisiones_snap() {
+    if ! paquete_instalado snapd || ! command -v snap >/dev/null 2>&1; then
+        info "snapd no está instalado; se omite la limpieza Snap."
+        return 0
+    fi
+    local listado nombre version revision tracking publisher notas resto
+    local fallos=0
+    local -A conservar=()
+    if ! listado=$(LC_ALL=C snap list --all); then
+        err "No se pudieron consultar las revisiones Snap; no se realizará la limpieza."
+        return 1
+    fi
+    # Keep the newest disabled revision of each snap as a rollback candidate.
+    while read -r nombre version revision tracking publisher notas resto; do
+        [[ ",$notas," == *,disabled,* ]] || continue
+        [[ "$nombre" =~ ^[a-z0-9][a-z0-9_-]*$ && "$revision" =~ ^[1-9][0-9]{0,9}$ ]] || continue
+        if [ "$revision" -gt "${conservar[$nombre]:-0}" ]; then
+            conservar[$nombre]=$revision
+        fi
+    done <<< "$listado"
+    while read -r nombre version revision tracking publisher notas resto; do
+        [[ ",$notas," == *,disabled,* ]] || continue
+        [[ "$nombre" =~ ^[a-z0-9][a-z0-9_-]*$ && "$revision" =~ ^[1-9][0-9]{0,9}$ ]] || continue
+        [ "$revision" = "${conservar[$nombre]}" ] && continue
+        info "Eliminando revisión Snap deshabilitada: $nombre ($revision)..."
+        if ! snap remove "$nombre" --revision="$revision"; then
+            err "No se pudo eliminar una revisión Snap deshabilitada."
+            fallos=1
+        fi
+    done <<< "$listado"
+    [ "$fallos" -eq 0 ] || return 1
+    ok "Snap limpiado; se conserva una revisión anterior por aplicación y sus datos."
+}
+
+paso_snap_update() {
+    if ! paquete_instalado snapd || ! command -v snap >/dev/null 2>&1; then
+        info "snapd no está instalado; se omite el mantenimiento Snap."
+        return 0
+    fi
+    info "Actualizando aplicaciones Snap..."
+    if ! snap refresh; then
+        err "No se pudieron actualizar los snaps."
+        return 1
+    fi
+    ok "Snap actualizado."
+}
+
+paso_clean_snap() {
+    limpiar_revisiones_snap
+}
+
+limpiar_directorio_usuario() {
+    local etiqueta=$1 relativa=$2 modo=$3
+    local uid entry home base ruta resuelta
+    uid=$(pkexec_uid) || return 1
+    entry=$(getent passwd "$uid") || return 1
+    IFS=: read -r _ _ _ _ _ home _ <<< "$entry"
+    case "$home" in
+        /*) ;;
+        *) err "El directorio personal del usuario no es válido."; return 1 ;;
+    esac
+    [ -d "$home" ] || { err "No se encontró el directorio personal del usuario."; return 1; }
+    base=$(readlink -f -- "$home") || return 1
+    ruta="$base/$relativa"
+
+    # Un enlace directo se elimina sin seguirlo. Si un padre es un enlace,
+    # readlink -m detecta si el destino final sale del directorio personal.
+    if [ -L "$ruta" ]; then
+        ejecutar_como_usuario_solicitante rm -f -- "$ruta" || return 1
+        ok "$etiqueta: enlace eliminado sin seguir su destino."
+        return 0
+    fi
+    [ -d "$ruta" ] || { info "$etiqueta: no hay contenido que limpiar."; return 0; }
+    resuelta=$(readlink -m -- "$ruta") || return 1
+    case "$resuelta" in
+        "$base"/*) ;;
+        *) err "$etiqueta: la ruta resolvió fuera del directorio personal; se cancela."; return 1 ;;
+    esac
+
+    if [ "$modo" = trash ]; then
+        ejecutar_como_usuario_solicitante find "$ruta" -mindepth 1 -maxdepth 1 \
+            -exec rm -rf -- {} + || return 1
+    else
+        ejecutar_como_usuario_solicitante find "$ruta" -mindepth 1 -type f -mtime +7 -delete || return 1
+        ejecutar_como_usuario_solicitante find "$ruta" -mindepth 1 -depth -type d -empty -delete || return 1
+    fi
+    ok "$etiqueta limpiado."
+}
+
+paso_clean_trash() {
+    limpiar_directorio_usuario "Papelera" ".local/share/Trash" trash
+}
+
+paso_clean_thumbnails() {
+    limpiar_directorio_usuario "Miniaturas antiguas" ".cache/thumbnails" thumbnails
+}
+
+paso_clean_journal() {
+    if ! command -v journalctl >/dev/null 2>&1; then
+        info "systemd-journald no está disponible; se omite la limpieza de registros."
+        return 0
+    fi
+    info "Eliminando registros rotados de systemd anteriores a 30 días..."
+    if ! journalctl --vacuum-time=30d; then
+        err "No se pudo limpiar el diario de systemd."
+        return 1
+    fi
+    ok "Registros antiguos eliminados; se conservan los últimos 30 días."
+}
+
+paso_rebootcheck() {
+    local necesita="$REINICIO_REQUERIDO" salida=""
+
+    [ -f /var/run/reboot-required ] && necesita=1
+
+    if ! command -v needrestart >/dev/null 2>&1; then
+        err "No se pudo comprobar si hace falta reiniciar: instala needrestart en el anfitrión."
+        [ "$necesita" -eq 1 ] && echo "##REBOOT:1"
+        return 1
+    fi
+    info "Comprobación final de servicios y kernel con needrestart..."
+    info "(puede tardar un poco)"
+    if ! salida=$(timeout 180 needrestart -b </dev/null); then
+        err "No se pudo completar la comprobación de reinicio con needrestart."
+        [ "$necesita" -eq 1 ] && echo "##REBOOT:1"
+        return 1
+    fi
+    if [ -z "$salida" ]; then
+        err "needrestart no devolvió resultados; no se pudo comprobar si hace falta reiniciar."
+        [ "$necesita" -eq 1 ] && echo "##REBOOT:1"
+        return 1
+    fi
+    echo "$salida"
+    if echo "$salida" | grep -qE "^NEEDRESTART-KSTA: [23]"; then
+        necesita=1
+    fi
+    local criticos="dbus|dbus-broker|gdm|gdm3|lightdm|sddm|systemd-logind|systemd-udevd"
+    if echo "$salida" | grep -qE "^NEEDRESTART-SVC: (${criticos})\.service$"; then
+        necesita=1
+    fi
+
+    local linea
+    if [ "$necesita" -eq 0 ]; then
+        while IFS= read -r linea; do
+            if [[ "$linea" =~ ^NEEDRESTART-SVC:\ ([a-zA-Z0-9_][a-zA-Z0-9_.@:-]*\.service)$ ]]; then
+                printf '##RESTART-SERVICE:%s\n' "${BASH_REMATCH[1]}"
+            fi
+        done <<< "$salida"
+    fi
+
+    if [ "$necesita" -eq 1 ]; then
+        warn "Se recomienda reiniciar para aplicar cambios críticos (kernel/servicios)."
+    else
+        ok "No hace falta reiniciar."
+    fi
+    echo "##REBOOT:${necesita}"
+}
+
+paso_onboarding_check_upgrade() {
+    local resultado
+    if ! resultado=$(paso_rebootcheck); then
+        printf '%s\n' "$resultado"
+        err "No se pudo comprobar el estado del sistema tras actualizar Debian."
+        return 1
+    fi
+    printf '%s\n' "$resultado"
+
+}
+
+# NVIDIA: detección PCI del anfitrión, sin depender del driver instalado.
+nvidia_pci_root() {
+    if [ "$EUID" -ne 0 ] && [[ -v AIO_TEST_PCI_ROOT ]]; then
+        printf '%s\n' "$AIO_TEST_PCI_ROOT"
+    else
+        echo /sys/bus/pci/devices
+    fi
+}
+nvidia_gpu_count() {
+    local fabricante="$1" dir ruta v c total=0
+    dir=$(nvidia_pci_root)
+    for ruta in "$dir"/*; do
+        [ -r "$ruta/vendor" ] && [ -r "$ruta/class" ] || continue
+        v=$(cat "$ruta/vendor"); c=$(cat "$ruta/class")
+        case "$c" in 0x0300*|0x0302*|0x0380*) ;; *) continue ;; esac
+        if [ "$fabricante" = integrada ]; then
+            case "$v" in 0x8086|0x1002) total=$((total + 1));; esac
+        elif [ "$v" = "$fabricante" ]; then
+            total=$((total + 1))
+        fi
+    done
+    echo "$total"
+}
+nvidia_presente() { [ "$(nvidia_gpu_count 0x10de)" -gt 0 ]; }
+nvidia_hibrida() {
+    # La combinación de fabricantes no demuestra una topología Optimus.
+    nvidia_presente && [ "$(nvidia_gpu_count integrada)" -gt 0 ]
+}
+# Sin mokutil no se puede saber si Secure Boot está activo y la instalación se
+# rechazaría: en sistemas EFI se instala antes de comprobarlo.
+nvidia_asegurar_mokutil() {
+    [ -d "${EFI_DIR:-/sys/firmware/efi}" ] || return 0
+    command -v mokutil >/dev/null && return 0
+    info "Falta mokutil, necesario para comprobar Secure Boot: se instalará."
+    asegurar_listas || return 1
+    local simulation
+    info "Simulando instalación de mokutil..."
+    if ! simulation=$(LC_ALL=C run_privileged "apt-simulate-install-mokutil" 60 apt-get -s --no-remove install mokutil 2>&1); then
+        err "No se pudo simular la instalación de mokutil."
+        printf '%s\n' "$simulation" >&2
+        return 1
+    fi
+    if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+        err "La instalación de mokutil propone eliminar paquetes. Se cancela por seguridad."
+        return 1
+    fi
+    if ! run_privileged "apt-install-mokutil" 300 apt-get "${APT_OPTS[@]}" --no-remove install mokutil; then
+        err "No se pudo instalar mokutil, necesario para comprobar Secure Boot."
+        return 1
+    fi
+    command -v mokutil >/dev/null || { err "mokutil no quedó disponible tras instalarlo."; return 1; }
+}
+nvidia_secure_boot() {
+    local r
+    [ -d "${EFI_DIR:-/sys/firmware/efi}" ] || { echo desactivado; return; }
+    command -v mokutil >/dev/null || { echo desconocido; return; }
+    r=$(mokutil --sb-state 2>/dev/null) || { echo desconocido; return; }
+    case "$r" in
+        *"SecureBoot enabled"*|*"Secure Boot enabled"*) echo activado ;;
+        *"SecureBoot disabled"*|*"Secure Boot disabled"*) echo desactivado ;;
+        *) echo desconocido ;;
+    esac
+}
+# Un paquete instalado no garantiza que exista un módulo para el kernel activo.
+# Debian instala el módulo como nvidia-current.ko (DEST_MODULE_NAME de su
+# dkms.conf); el alias "nvidia" solo existe cuando está activa la alternativa.
+nvidia_version_modulo() {
+    local nombre version
+    for nombre in nvidia nvidia-current nvidia-current-open nvidia-open; do
+        version=$(modinfo -k "$(uname -r)" -F version "$nombre" 2>/dev/null) || continue
+        [ -n "$version" ] || continue
+        printf '%s\n' "$version"
+        return 0
+    done
+    return 1
+}
+
+nvidia_modulo_listo() {
+    paquete_instalado nvidia-driver || return 1
+    local version modulo
+    version=$(dpkg-query -W -f='${Version}' nvidia-driver 2>/dev/null) || return 1
+    version=${version#*:}; version=${version%%-*}
+    modulo=$(nvidia_version_modulo) || return 1
+    [ "$modulo" = "$version" ] || return 1
+    LC_ALL=C dkms status 2>/dev/null | awk -F", " -v v="$version" -v k="$(uname -r)" '
+        $1 ~ /^nvidia[^/]*\// && substr($1, index($1, "/") + 1) == v && $2 == k && $3 ~ /: installed($|[[:space:]])/ { found=1 }
+        END { exit !found }'
+}
+
+nvidia_diagnostico_dkms() {
+    local esperado modulo
+    esperado=$(dpkg-query -W -f='${Version}' nvidia-driver 2>/dev/null)
+    esperado=${esperado#*:}; esperado=${esperado%%-*}
+    modulo=$(nvidia_version_modulo) || modulo="no encontrado"
+    info "Diagnóstico: kernel $(uname -r), nvidia-driver ${esperado:-no instalado}, módulo cargable: $modulo."
+    LC_ALL=C dkms status 2>&1 | grep -i nvidia | while IFS= read -r linea; do info "dkms status: $linea"; done
+}
+
+# Se consulta la lista de GPU del paquete candidato autenticado por APT.
+# No se usa nvidia-detect, cuya base puede pertenecer a otra rama.
+nvidia_elegir_modulo() {
+    local version="$1" temporal resultado estado
+    temporal=$(mktemp -d) || return 1
+    if ! (cd "$temporal" && run_privileged "apt-download-nvidia-driver" 60 apt-get download "nvidia-driver=$version" >&2); then
+        rm -rf -- "$temporal"; return 1
+    fi
+    resultado=$(python3 "$(dirname "${BASH_SOURCE[0]}")/aio_core/nvidia.py"         "$temporal" "$version" "$(nvidia_pci_root)")
+    estado=$?
+    rm -rf -- "$temporal"
+    [ "$estado" -eq 0 ] || return "$estado"
+    printf '%s\n' "$resultado"
+}
+
+nvidia_report() {
+    local p=0 h=0 installed=0 candidate=no-disponible
+    if nvidia_presente; then
+        p=1
+        nvidia_hibrida && h=1
+        nvidia_modulo_listo && nvidia_configuracion_ok && installed=1
+        candidate=$(LC_ALL=C apt-cache policy nvidia-driver 2>/dev/null | awk '/Candidate:/ {print $2; exit}')
+        [ -n "$candidate" ] || candidate=no-disponible
+    fi
+    printf '##NVIDIA:present:%s\n' "$p"
+    printf '##NVIDIA:hybrid:%s\n' "$h"
+    printf '##NVIDIA:installed:%s\n' "$installed"
+    printf '##NVIDIA:candidate:%s\n' "$candidate"
+    printf '##NVIDIA:secureboot:%s\n' "$(nvidia_secure_boot)"
+    printf '##NVIDIA:kernel:%s\n' "$(uname -r)"
+}
+# Configuración posterior según wiki.debian.org/NvidiaGraphicsDrivers (Trixie):
+# - Wayland: nvidia-drm modeset=1 y fbdev=1.
+# - Suspensión (salvo portátiles híbridos/Optimus): PreserveVideoMemoryAllocations
+#   y NVreg_TemporaryFilePath=/var/tmp. Es obligatoria para que GDM use Wayland.
+# - dracut: incluir /etc/modprobe.d/nvidia* en el initramfs.
+# - Cabeceras: el metapaquete del kernel para que DKMS compile en kernels futuros.
+# - X11: si GDM desactiva Wayland (híbridos sin PreserveVideoMemoryAllocations),
+#   necesita el servidor X y las sesiones X11 de GNOME. Debian los instala; AyusOS no.
+NVIDIA_MODESET_CONF=${NVIDIA_MODESET_CONF:-/etc/modprobe.d/nvidia-modeset.conf}
+NVIDIA_MODESET_CONTENIDO=$'# Creado por AiO Debian GUI 2: modesetting para el controlador NVIDIA.\noptions nvidia-drm modeset=1\noptions nvidia-drm fbdev=1'
+NVIDIA_POWER_CONF=${NVIDIA_POWER_CONF:-/etc/modprobe.d/nvidia-aio-power.conf}
+NVIDIA_POWER_CONTENIDO=$'# Creado por AiO Debian GUI 2: suspensión del controlador NVIDIA (wiki de Debian).\noptions nvidia-current NVreg_PreserveVideoMemoryAllocations=1\noptions nvidia-current NVreg_TemporaryFilePath=/var/tmp'
+NVIDIA_DRACUT_CONF=${NVIDIA_DRACUT_CONF:-/etc/dracut.conf.d/10-nvidia.conf}
+NVIDIA_DRACUT_CONTENIDO='install_items+=" /etc/modprobe.d/nvidia* "'
+NVIDIA_DRACUT_STAMP=${NVIDIA_DRACUT_STAMP:-/var/lib/aio-debian-gui-2/nvidia-dracut.state}
+
+nvidia_fichero_igual() { [ -f "$1" ] && [ "$(cat "$1" 2>/dev/null)" = "$2" ]; }
+nvidia_usa_dracut() { paquete_instalado dracut; }
+
+nvidia_dracut_huella() {
+    sha256sum "$NVIDIA_DRACUT_CONF" 2>/dev/null | awk '{print $1}'
+}
+
+# 0 = falta regenerar; 1 = la última regeneración corresponde a este kernel/config.
+nvidia_dracut_pendiente() {
+    nvidia_usa_dracut || return 1
+    [ -f "$NVIDIA_DRACUT_CONF" ] || return 0
+    [ -r "$NVIDIA_DRACUT_STAMP" ] || return 0
+    local kernel huella kernel_guardado huella_guardada
+    kernel=$(uname -r)
+    huella=$(nvidia_dracut_huella) || return 0
+    IFS=: read -r kernel_guardado huella_guardada < "$NVIDIA_DRACUT_STAMP" || return 0
+    [ "$kernel" = "$kernel_guardado" ] && [ "$huella" = "$huella_guardada" ] || return 0
+    return 1
+}
+
+nvidia_dracut_marcar() {
+    local kernel huella temporal
+    kernel=$(uname -r)
+    huella=$(nvidia_dracut_huella) || return 1
+    install -d -m 0755 "$(dirname "$NVIDIA_DRACUT_STAMP")" || return 1
+    temporal=$(mktemp "${NVIDIA_DRACUT_STAMP}.XXXXXX") || return 1
+    if ! printf '%s:%s\n' "$kernel" "$huella" > "$temporal" ||
+       ! chmod 0644 "$temporal" ||
+       ! mv -f -- "$temporal" "$NVIDIA_DRACUT_STAMP"; then
+        rm -f -- "$temporal"
+        return 1
+    fi
+}
+
+# Paquetes que faltan para seguir la wiki (uno por línea).
+nvidia_paquetes_extra() {
+    local flavor meta
+    paquete_instalado xserver-xorg || echo xserver-xorg
+    # Sin las sesiones X11 de GNOME, GDM aborta con «no session desktop files installed».
+    if paquete_instalado gnome-session && ! paquete_instalado gnome-session-xsession; then
+        echo gnome-session-xsession
+    fi
+    # Panel de control de NVIDIA: nvidia-driver solo lo recomienda y puede quedar fuera.
+    if ! paquete_instalado nvidia-settings &&
+       LC_ALL=C apt-cache policy nvidia-settings 2>/dev/null | grep -Eq 'Candidate:[[:space:]]+[^ (]'; then
+        echo nvidia-settings
+    fi
+    flavor=$(uname -r); flavor=${flavor#*-}
+    meta="linux-headers-$flavor"
+    if ! paquete_instalado "$meta" &&
+       LC_ALL=C apt-cache policy "$meta" 2>/dev/null | grep -Eq 'Candidate:[[:space:]]+[^ (]'; then
+        echo "$meta"
+    fi
+}
+
+nvidia_configuracion_ok() {
+    nvidia_fichero_igual "$NVIDIA_MODESET_CONF" "$NVIDIA_MODESET_CONTENIDO" || return 1
+    if ! nvidia_hibrida; then
+        nvidia_fichero_igual "$NVIDIA_POWER_CONF" "$NVIDIA_POWER_CONTENIDO" || return 1
+    fi
+    if nvidia_usa_dracut; then
+        nvidia_fichero_igual "$NVIDIA_DRACUT_CONF" "$NVIDIA_DRACUT_CONTENIDO" || return 1
+        nvidia_dracut_pendiente && return 1
+    fi
+    [ -z "$(nvidia_paquetes_extra)" ]
+}
+
+nvidia_escribir() {
+    nvidia_fichero_igual "$1" "$2" && return 1
+    mkdir -p "$(dirname "$1")" && printf '%s\n' "$2" > "$1" || { err "No se pudo escribir $1."; return 2; }
+    info "Configurado $1."
+    return 0
+}
+
+# Devuelve 0 si ha cambiado algo, 1 si ya estaba todo y 2 si ha fallado.
+nvidia_configurar_wiki() {
+    local cambio=1 estado
+    if nvidia_escribir "$NVIDIA_MODESET_CONF" "$NVIDIA_MODESET_CONTENIDO"; then estado=0; else estado=$?; fi
+    [ "$estado" -eq 2 ] && return 2; [ "$estado" -eq 0 ] && cambio=0
+    if nvidia_hibrida; then
+        info "Portátil híbrido: no se activa PreserveVideoMemoryAllocations (la wiki lo desaconseja en Optimus). GDM usará X11."
+    else
+        if nvidia_escribir "$NVIDIA_POWER_CONF" "$NVIDIA_POWER_CONTENIDO"; then estado=0; else estado=$?; fi
+        [ "$estado" -eq 2 ] && return 2; [ "$estado" -eq 0 ] && cambio=0
+    fi
+    if nvidia_usa_dracut; then
+        if nvidia_escribir "$NVIDIA_DRACUT_CONF" "$NVIDIA_DRACUT_CONTENIDO"; then estado=0; else estado=$?; fi
+        [ "$estado" -eq 2 ] && return 2
+        if nvidia_dracut_pendiente; then
+            cambio=0
+            info "Regenerando el initramfs con dracut para $(uname -r)…"
+            dracut --force --kver "$(uname -r)" || {
+                err "No se pudo regenerar el initramfs con dracut. Se reintentará en la próxima ejecución."
+                return 2
+            }
+            nvidia_dracut_marcar || {
+                err "No se pudo registrar la regeneración correcta del initramfs."
+                return 2
+            }
+        fi
+    fi
+    return "$cambio"
+}
+
+# Instala con APT sin permitir eliminaciones.
+nvidia_apt_seguro() {
+    local simulation
+    simulation=$(LC_ALL=C run_privileged "apt-simulate-nvidia-apt-seguro" 60 apt-get -s --no-remove install "$@" 2>&1) || {
+        err "No se pueden resolver las dependencias sin eliminaciones: $simulation"; return 1;
+    }
+    if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+        err "APT propone eliminar paquetes. Se cancela por seguridad."
+        return 1
+    fi
+    run_privileged "apt-install-nvidia-apt-seguro" 0 apt-get "${APT_OPTS[@]}" --no-remove install "$@"
+}
+
+paso_nvidia_driver() {
+    local candidate kernel headers modulo simulation metadata limite
+    [ "$(leer_distribucion)" = debian ] || { err "NVIDIA automático solo en Debian."; return 1; }
+    nvidia_presente || { err "No se detectó una GPU NVIDIA PCI."; return 1; }
+    if nvidia_modulo_listo; then
+        ok "El controlador NVIDIA tiene un módulo DKMS instalado para el kernel activo."
+        local extra=() estado=1
+        mapfile -t extra < <(nvidia_paquetes_extra)
+        if [ "${#extra[@]}" -gt 0 ]; then
+            info "Instalando lo que pide la wiki de Debian: ${extra[*]}"
+            asegurar_listas || return 1
+            nvidia_apt_seguro "${extra[@]}" || { err "No se pudieron instalar: ${extra[*]}"; return 1; }
+            estado=0
+        fi
+        local estado_conf=0
+        nvidia_configurar_wiki || estado_conf=$?
+        [ "$estado_conf" -eq 2 ] && return 1
+        [ "$estado_conf" -eq 0 ] && estado=0
+        if [ "$estado" -eq 0 ]; then
+            REINICIO_REQUERIDO=1
+            echo "##REBOOT:1"
+            ok "Configuración NVIDIA completada según la wiki de Debian. Reinicia para aplicarla."
+        fi
+        return 0
+    fi
+    nvidia_asegurar_mokutil || return 1
+    if [ "$(nvidia_secure_boot)" != desactivado ]; then
+        err "Secure Boot activo o desconocido: configura primero la firma DKMS/MOK."
+        return 1
+    fi
+    if paquete_instalado bumblebee || paquete_instalado primus; then
+        err "Bumblebee/Primus detectado: requiere revisión antes de utilizar PRIME."
+        return 1
+    fi
+    asegurar_listas || return 1
+    candidate=$(LC_ALL=C apt-cache policy nvidia-driver | awk '/Candidate:/ {print $2; exit}')
+    [ -n "$candidate" ] && [ "$candidate" != "(none)" ] || {
+        err "Falta nvidia-driver en APT. Habilita contrib, non-free y non-free-firmware."
+        return 1
+    }
+    kernel=$(uname -r)
+    modulo=$(nvidia_elegir_modulo "$candidate") || {
+        err "No se pudo verificar soporte para todas las GPU en el paquete candidato. Revisión manual necesaria."
+        return 1
+    }
+    case "$modulo" in nvidia-kernel-dkms|nvidia-open-kernel-dkms) ;; *) return 1 ;; esac
+    metadata=$(LC_ALL=C apt-cache show "$modulo=$candidate") || return 1
+    limite=$(sed -nE 's/.*tested up to Linux ([0-9]+\.[0-9]+).*/\1/p' <<< "$metadata" | head -n 1)
+    if [ -z "$limite" ] || ! dpkg --compare-versions "$(cut -d. -f1,2 <<< "${kernel%%-*}")" le "$limite"; then
+        err "El paquete $modulo $candidate no acredita compatibilidad con el kernel $kernel. Revisión manual necesaria."
+        return 1
+    fi
+    headers="linux-headers-$kernel"
+    if ! paquete_instalado "$headers" &&
+       ! LC_ALL=C apt-cache policy "$headers" | grep -Eq 'Candidate:[[:space:]]+[^ (]'; then
+        err "No hay cabeceras disponibles para el kernel $kernel."
+        return 1
+    fi
+    local extra=()
+    mapfile -t extra < <(nvidia_paquetes_extra)
+    simulation=$(LC_ALL=C run_privileged "apt-simulate-nvidia-driver" 60 apt-get -s --no-remove install "$headers" "nvidia-driver=$candidate" "$modulo=$candidate" "${extra[@]}" 2>&1) || {
+        err "No se pueden resolver las dependencias sin eliminaciones: $simulation"; return 1;
+    }
+    if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+        err "APT propone eliminar paquetes. Se cancela por seguridad."
+        return 1
+    fi
+    info "Controlador Debian $candidate para kernel $kernel."
+    if nvidia_hibrida; then
+        info "GPU Intel/AMD y NVIDIA presentes: no se modifica la configuración de pantallas. PRIME puede estar disponible."
+        info "PRIME: __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia programa"
+    fi
+    if ! run_privileged "apt-install-nvidia-driver" 0 apt-get "${APT_OPTS[@]}" --no-remove install "$headers" "nvidia-driver=$candidate" "$modulo=$candidate" "${extra[@]}"; then
+        err "Fallo instalando NVIDIA. Consulta logs de DKMS y APT."
+        return 1
+    fi
+    if ! nvidia_modulo_listo; then
+        err "APT terminó, pero no se verificó el módulo DKMS para el kernel activo. Revisa DKMS antes de reiniciar."
+        nvidia_diagnostico_dkms
+        return 1
+    fi
+    local estado_modeset=0
+    nvidia_configurar_wiki || estado_modeset=$?
+    [ "$estado_modeset" -eq 2 ] && return 1
+    REINICIO_REQUERIDO=1
+    echo "##REBOOT:1"
+    ok "Módulo DKMS verificado. Reinicia y comprueba nvidia-smi; la GPU activa solo puede confirmarse después del reinicio."
+}
+
+# ------------------------------------------------------------------------------
+# Principal
+# ------------------------------------------------------------------------------
+declare -A TITULOS=(
+    [repos]="Configurar componentes oficiales de repositorios"
+    [tools]="Instalar herramientas auxiliares"
+    [backports-kernel-mesa]="Instalar kernel y Mesa desde Backports"
+    [revertir-backports]="Preparar el retorno de kernel y Mesa a Debian Stable"
+    [onboarding-check-upgrade]="Comprobar si hace falta reiniciar tras actualizar Debian"
+    [nvidia-driver]="Detectar e instalar el controlador NVIDIA de Debian"
+    [ubuntu-hwe]="Instalar kernel HWE oficial de Ubuntu"
+    [flatpak-setup]="Instalar Flatpak y Flathub"
+    [gnome-plugin]="Plugin Flatpak para GNOME Software"
+    [ext-manager]="Extension Manager de GNOME"
+    [gnome-ext-appindicator]="AppIndicator y KStatusNotifierItem Support"
+    [gnome-ext-blur-shell]="Blur my Shell"
+    [gnome-ext-caffeine]="Caffeine"
+    [gnome-ext-clipboard-indicator]="Clipboard Indicator"
+    [gnome-ext-dash-to-dock]="Dash to Dock"
+    [gnome-ext-places-status]="Places Status Indicator"
+    [gnome-ext-tiling-shell]="Tiling Shell"
+    [upgrade]="Actualizar paquetes del sistema"
+    [autoremove]="Eliminar dependencias huérfanas"
+    [autopurge]="Purgar dependencias huérfanas"
+    [autoclean]="Limpiar caché de paquetes"
+    [snap-update]="Actualizar aplicaciones Snap"
+    [flatpak-update]="Actualizar aplicaciones Flatpak"
+    [clean-apt]="Limpiar caché de APT"
+    [clean-trash]="Vaciar papelera del usuario"
+    [clean-thumbnails]="Eliminar miniaturas antiguas"
+    [clean-journal]="Limpiar registros del sistema"
+    [clean-flatpak]="Eliminar Flatpak sin uso"
+    [clean-snap]="Eliminar revisiones antiguas de Snap"
+    [rebootcheck]="Comprobar si hace falta reiniciar"
+)
+# Pasos cuyo fallo detiene la ejecución (el resto solo se anota)
+CRITICOS=" upgrade onboarding-check-upgrade backports-kernel-mesa revertir-backports nvidia-driver "
+
+# Hook genérico: cada paquete de distro puede registrar pasos y estados.
+EXTENSION_STATUS_HOOKS=()
+extension_root=${AIO_EXTENSIONS_DIR:-/usr/lib/aio-debian-gui-2/extensions}
+for extension_helper in "$extension_root"/*/helper.sh; do
+    [ -f "$extension_helper" ] || continue
+    # shellcheck disable=SC1090
+    source "$extension_helper"
+done
+
+mostrar_estados() {
+    local tarea funcion
+    local distro
+    distro=$(leer_distribucion) || distro=desconocida
+    for tarea in repos tools backports-kernel-mesa ubuntu-hwe gnome-plugin ext-manager; do
+        # Las tareas exclusivas de otra distribución se marcan como no configuradas.
+        case "$distro:$tarea" in
+            ubuntu:backports-kernel-mesa|debian:ubuntu-hwe|desconocida:backports-kernel-mesa|desconocida:ubuntu-hwe)
+                printf '##STATUS:%s:0\n' "$tarea"
+                continue ;;
+        esac
+        case "$tarea" in
+            repos) funcion=estado_repos ;;
+            tools) funcion=estado_tools ;;
+            backports-kernel-mesa) funcion=estado_backports ;;
+            ubuntu-hwe) funcion=estado_ubuntu_hwe ;;
+            gnome-plugin) funcion=estado_gnome_plugin ;;
+            ext-manager) funcion=estado_ext_manager ;;
+        esac
+        if "$funcion"; then
+            printf '##STATUS:%s:1\n' "$tarea"
+        else
+            printf '##STATUS:%s:0\n' "$tarea"
+        fi
+    done
+
+    local extensiones=""
+    if paquete_instalado gnome-shell && command -v gnome-extensions >/dev/null 2>&1; then
+        if [ "$EUID" -eq 0 ]; then
+            [ -z "${PKEXEC_UID:-}" ] || extensiones=$(
+                ejecutar_como_usuario_solicitante python3 -I "$GNOME_EXTENSIONS_MODULE" list 2>/dev/null || true
+            )
+        else
+            extensiones=$(python3 -I "$GNOME_EXTENSIONS_MODULE" list 2>/dev/null || true)
+        fi
+    fi
+    for tarea in gnome-ext-appindicator gnome-ext-blur-shell gnome-ext-caffeine \
+                 gnome-ext-clipboard-indicator gnome-ext-dash-to-dock \
+                 gnome-ext-places-status gnome-ext-tiling-shell; do
+        if grep -Fxq "${EXTENSIONES_GNOME[$tarea]}" <<< "$extensiones"; then
+            printf '##STATUS:%s:1\n' "$tarea"
+        else
+            printf '##STATUS:%s:0\n' "$tarea"
+        fi
+    done
+
+    for extension_status_hook in "${EXTENSION_STATUS_HOOKS[@]}"; do
+        "$extension_status_hook"
+    done
+
+}
+
+
+aiodebian_auditoria_dpkg() {
+    local auditoria
+    if ! auditoria=$(LC_ALL=C timeout --kill-after=2s 12s dpkg --audit 2>&1) || [ -n "$auditoria" ]; then
+        err "Hay una incidencia de dpkg pendiente. Revisa el diagnóstico antes de actualizar AiO."
+        [ -z "$auditoria" ] || printf '%s\n' "$auditoria" >&2
+        return 1
+    fi
+}
+
+aiodebian_candidata_estable() {
+    local disponible
+    disponible=$(LC_ALL=C apt-cache policy aio-debian-gui-2 | awk '/^[[:space:]]*Candidate:/ { print $2; exit }')
+    [ -n "$disponible" ] && [ "$disponible" != "(none)" ] || {
+        err "No existe versión candidata de AiO Debian GUI 2 en los repositorios APT."
+        return 1
+    }
+    printf '%s\n' "$disponible"
+}
+
+# Resuelve la versión mostrada por la GUI (sin época) a la versión completa
+# disponible en APT y rechaza ambigüedades o versiones ausentes.
+aiodebian_resolver_version() {
+    local solicitada="$1" completa="" version
+    [[ "$solicitada" =~ ^[0-9][0-9A-Za-z.+~:-]*$ ]] || {
+        err "Versión de actualización no válida."
+        return 1
+    }
+    while IFS='|' read -r _ version _; do
+        version=${version//[[:space:]]/}
+        [ -n "$version" ] || continue
+        if [ "$version" = "$solicitada" ] || [ "${version#*:}" = "$solicitada" ]; then
+            if [ -n "$completa" ] && [ "$completa" != "$version" ]; then
+                err "La versión aprobada es ambigua en los repositorios APT."
+                return 1
+            fi
+            completa="$version"
+        fi
+    done < <(LC_ALL=C apt-cache madison aio-debian-gui-2)
+    [ -n "$completa" ] || {
+        err "La versión aprobada ya no está disponible en APT. Vuelve a buscar actualizaciones."
+        return 1
+    }
+    printf '%s\n' "$completa"
+}
+
+# Las publicaciones actuales emparejan el Centro de Control con la versión de
+# AiO sin la época Debian. Solo se actualiza si ya está instalado.
+aiodebian_centro_pendiente() {
+    local objetivo=${1#*:} instalada
+    if paquete_instalado ayusos-control-center; then
+        instalada=$(dpkg-query -W -f='${Version}' ayusos-control-center) || return 1
+        if dpkg --compare-versions "$objetivo" gt "$instalada"; then
+            printf '%s\n' "$instalada"
+        fi
+    fi
+}
+
+actualizar_aiodebian_estable() (
+    local accion=$1 aprobada=${2:-} instalada completa simulation centro
+    [ "$accion" = comprobar ] || [ "$accion" = instalar ] || return 2
+    paquete_instalado aio-debian-gui-2 || { err "AiO Debian GUI 2 no está instalado como DEB."; return 1; }
+    instalada=$(dpkg-query -W -f='${Version}' aio-debian-gui-2) || return 1
+    aiodebian_auditoria_dpkg || return 1
+    asegurar_listas || return 1
+
+    if [ "$accion" = instalar ] && [ -n "$aprobada" ]; then
+        completa=$(aiodebian_resolver_version "$aprobada") || return 1
+    else
+        completa=$(aiodebian_candidata_estable) || return 1
+    fi
+    centro=$(aiodebian_centro_pendiente "$completa") || return 1
+    if dpkg --compare-versions "$completa" lt "$instalada" ||
+       { [ -z "$centro" ] && dpkg --compare-versions "$completa" eq "$instalada"; }; then
+        if [ "$accion" = comprobar ]; then
+            printf '##NOUPDATE:%s:%s\n' "${instalada#*:}" "${completa#*:}"
+            return 0
+        fi
+        err "La actualización estable de AiO Debian GUI 2 ya no es aplicable."
+        return 1
+    fi
+
+    local -a paquetes=("aio-debian-gui-2=$completa")
+    if [ -n "$centro" ]; then
+        paquetes+=("ayusos-control-center=${completa#*:}")
+    fi
+    simulation=$(LC_ALL=C run_privileged "apt-simulate-aiodebian-estable" 60 apt-get -s \
+                 --only-upgrade --no-remove install "${paquetes[@]}" 2>&1) || {
+        err "No se pudo simular la actualización de AiO Debian GUI 2."
+        printf '%s\n' "$simulation" >&2
+        return 1
+    }
+    if grep -Eq '^(Remv|Purg) ' <<< "$simulation"; then
+        err "La actualización de AiO Debian GUI 2 propone eliminar paquetes. Se cancela por seguridad."
+        return 1
+    fi
+    if [ "$accion" = comprobar ]; then
+        printf '##UPDATE:%s:%s\n' "${instalada#*:}" "${completa#*:}"
+        if [ -n "$centro" ]; then
+            printf '##AYUSOS-UPDATE:%s:%s\n' "${centro#*:}" "${completa#*:}"
+        fi
+        return 0
+    fi
+
+    run_privileged "apt-install-aiodebian-estable" 0 apt-get "${APT_OPTS[@]}" \
+        --only-upgrade --no-remove install "${paquetes[@]}" || {
+        err "No se pudo actualizar AiO Debian GUI 2 mediante APT."
+        return 1
+    }
+    if [ -n "$centro" ]; then
+        printf '##AYUSOS-UPDATED\n'
+    fi
+    ok "Comprobación y actualización del paquete DEB completadas."
+)
+
+aiodebian_hash_testing() {
+    local paquete=$1 version=$2 hash
+    shift 2
+    hash=$(LC_ALL=C apt-cache "$@" show "$paquete=$version" | awk '$1 == "SHA256:" { print $2 }')
+    [[ "$hash" =~ ^[0-9a-f]{64}$ ]] || {
+        err "El índice Testing no contiene un SHA-256 válido para $paquete=$version." >&2
+        return 1
+    }
+    printf '%s\n' "$hash"
+}
+
+aiodebian_verificar_testing() {
+    local paquete=$1 version=$2 hash=$3 archivo=$4
+    local archivos=(./"$paquete"_*.deb)
+    [ "${#archivos[@]}" -eq 1 ] && [ -f "${archivos[0]}" ] && [ ! -L "${archivos[0]}" ] || return 1
+    install -m 0644 -- "${archivos[0]}" "$archivo" || return 1
+    printf '%s  %s\n' "$hash" "$archivo" | sha256sum --check --status ||
+        { err "El paquete $paquete no coincide con el SHA-256 del canal Testing."; return 1; }
+    [ "$(dpkg-deb -f "$archivo" Package)" = "$paquete" ] &&
+        [ "$(dpkg-deb -f "$archivo" Version)" = "$version" ]
+}
+
+# Consulta un origen firmado solo para esta operación. El APT del equipo
+# conserva sus fuentes y la instalación resuelve allí las dependencias.
+actualizar_aiodebian_testing() (
+    local accion=$1 aprobada=${2:-} temporal instalada disponible auditoria hash centro hash_centro
+    local patron='^[0-9]+:[0-9]+\.[0-9]+\.[0-9]+~testing\.[1-9][0-9]*\.[1-9][0-9]*$'
+    paquete_instalado aio-debian-gui-2 || { err "AiO Debian GUI 2 no está instalado como DEB."; return 1; }
+    instalada=$(dpkg-query -W -f='${Version}' aio-debian-gui-2) || return 1
+    if [ "$accion" = instalar ]; then
+        if ! auditoria=$(LC_ALL=C run_privileged "dpkg-audit" 60 dpkg --audit 2>&1) || [ -n "$auditoria" ]; then
+            err "Hay una incidencia de dpkg pendiente. Revisa el diagnóstico antes de actualizar AiO."
+            [ -z "$auditoria" ] || printf '%s\n' "$auditoria" >&2
+            return 1
+        fi
+    fi
+    temporal=$(mktemp -d /var/tmp/aio-testing.XXXXXXXX) || return 1
+    trap 'rm -rf -- "$temporal"' EXIT
+    chmod 0755 "$temporal" || return 1
+    mkdir "$temporal/lists" || return 1
+    printf '%s\n' 'deb [signed-by=/usr/share/keyrings/aio-debian-gui-2.gpg] https://julioayusoalende-hue.github.io/AIO-Debian-GUI-2/apt-testing/ testing main' > "$temporal/testing.list" || return 1
+    local opciones=(-o "Dir::Etc::sourcelist=$temporal/testing.list"
+                    -o 'Dir::Etc::sourceparts=-' -o "Dir::State::lists=$temporal/lists"
+                    -o 'Dir::Cache::pkgcache=' -o 'Dir::Cache::srcpkgcache=')
+    run_privileged "apt-update-testing" 180 apt-get "${opciones[@]}" -o APT::Update::Error-Mode=any update || return 1
+    disponible=$(LC_ALL=C apt-cache "${opciones[@]}" madison aio-debian-gui-2 |
+        awk -F '|' 'NR == 1 { gsub(/[[:space:]]/, "", $2); print $2 }')
+    [[ "$disponible" =~ $patron ]] || { err "No hay una versión válida en el canal Testing."; return 1; }
+    centro=$(aiodebian_centro_pendiente "$disponible") || return 1
+    if dpkg --compare-versions "$disponible" lt "$instalada" ||
+       { [ -z "$centro" ] && dpkg --compare-versions "$disponible" eq "$instalada"; }; then
+        if [ "$accion" = comprobar ]; then
+            printf '##NOUPDATE:%s:%s\n' "${instalada#*:}" "${disponible#*:}"
+            return 0
+        fi
+        err "La actualización Testing ya no es aplicable."
+        return 1
+    fi
+    if [ -n "$centro" ]; then
+        hash_centro=$(aiodebian_hash_testing ayusos-control-center "${disponible#*:}" "${opciones[@]}") || return 1
+    fi
+    if [ "$accion" = comprobar ]; then
+        printf '##UPDATE:%s:%s\n' "${instalada#*:}" "${disponible#*:}"
+        if [ -n "$centro" ]; then
+            printf '##AYUSOS-UPDATE:%s:%s\n' "${centro#*:}" "${disponible#*:}"
+        fi
+        return 0
+    fi
+    if [ "$aprobada" != "${disponible#*:}" ]; then
+        err "La versión Testing ha cambiado. Vuelve a buscar actualizaciones."
+        return 1
+    fi
+    hash=$(aiodebian_hash_testing aio-debian-gui-2 "$disponible" "${opciones[@]}") || return 1
+    mkdir -m 0755 "$temporal/download" || return 1
+    mkdir -m 0700 "$temporal/verified" || return 1
+    if [ "$EUID" -eq 0 ]; then
+        chown _apt "$temporal/download" || return 1
+    fi
+    cd "$temporal/download" || return 1
+    local -a objetivos=("aio-debian-gui-2=$disponible")
+    local -a paquetes=("$temporal/verified/aio-debian-gui-2_all.deb")
+    if [ -n "$centro" ]; then
+        objetivos+=("ayusos-control-center=${disponible#*:}")
+        paquetes+=("$temporal/verified/ayusos-control-center_all.deb")
+    fi
+    run_privileged "apt-download-aiodebian-testing" 60 apt-get "${opciones[@]}" download "${objetivos[@]}" || return 1
+    aiodebian_verificar_testing aio-debian-gui-2 "$disponible" "$hash" "${paquetes[0]}" || return 1
+    if [ -n "$centro" ]; then
+        aiodebian_verificar_testing ayusos-control-center "${disponible#*:}" "$hash_centro" "${paquetes[1]}" || return 1
+    fi
+    # APT necesita atravesar el directorio al abrir los paquetes ya verificados.
+    chmod 0755 "$temporal/verified" || return 1
+    run_privileged "apt-install-aiodebian-testing" 0 apt-get "${APT_OPTS[@]}" \
+        --only-upgrade --no-remove install "${paquetes[@]}" || return 1
+    if [ -n "$centro" ]; then
+        printf '##AYUSOS-UPDATED\n'
+    fi
+)
+
+main() {
+    if [ "${1:-}" = "--version" ] && [ "$#" -eq 1 ]; then
+        printf '%s\n' "$HELPER_VERSION"
+        return 0
+    fi
+    if [ "${1:-}" = "--maintenance-api" ] && [ "$#" -eq 1 ]; then
+        printf '%s\n' 1
+        return 0
+    fi
+    # Actualizar exclusivamente Flatpak del usuario sin elevar privilegios.
+    # Sin --system ni instalaciones de root; no requiere polkit ni pkexec.
+    if [ "${1:-}" = "--flatpak-user-update" ] && [ "$#" -eq 1 ]; then
+        [ "$EUID" -ne 0 ] || { err "Flatpak de usuario nunca se ejecuta como root."; return 1; }
+        command -v flatpak >/dev/null 2>&1 || { err "Flatpak no está instalado."; return 1; }
+        echo "##STEP:1:1:Actualizar aplicaciones Flatpak del usuario"
+        if flatpak --user update -y && flatpak --user uninstall --unused -y; then
+            ok "Flatpak de usuario actualizado y dependencias sin uso eliminadas."
+            echo "##RESULT:flatpak-update:0"
+            echo "##DONE:0"
+            return 0
+        fi
+        err "No se pudieron actualizar los Flatpak de usuario."
+        echo "##RESULT:flatpak-update:1"
+        echo "##DONE:1"
+        return 1
+    fi
+    if [ "${1:-}" = "--backports-rollback-plan" ] && [ "$#" -eq 1 ]; then
+        plan_revertir_backports
+        return $?
+    fi
+    if [ "${1:-}" = "--nvidia-report" ] && [ "$#" -eq 1 ]; then
+        nvidia_report
+        return 0
+    fi
+    if [ "${1:-}" = "--status" ] && [ "$#" -eq 1 ]; then
+        nvidia_report
+        mostrar_estados
+        return 0
+    fi
+
+    if [[ "${1:-}" == "--schedule-status" || "${1:-}" == "--schedule-history" ]] && [ "$#" -eq 1 ]; then
+        [ -r "$SCHEDULER_MODULE" ] || { err "Instala la integración de programación de AiO en el anfitrión."; return 1; }
+        /usr/bin/python3 -I "$SCHEDULER_MODULE" "--${1#--schedule-}" "$(id -u)"
+        return $?
+    fi
+
+    if [ "$EUID" -ne 0 ]; then
+        err "Este asistente debe ejecutarse con privilegios de administrador." >&2
+        exit 1
+    fi
+
+    # Idioma de los mensajes de apt/flatpak (pkexec limpia el entorno)
+    if [ "${1:-}" = "--lang" ]; then
+        if [[ "${2:-}" =~ ^[A-Za-z0-9_.@-]{1,40}$ ]]; then
+            export LANG="$2"
+        fi
+        shift; [ $# -gt 0 ] && shift
+    fi
+
+    # Ghostty valida su propia versión de Ubuntu sin habilitar el resto del mantenimiento.
+    if [ "$#" -ne 2 ] || [ "${1:-}" != "--recommended-install" ] || [ "${2:-}" != ghostty ]; then
+        distribucion_soportada >/dev/null || exit 1
+    fi
+
+    local inherited_lock=""
+    if [ "${1:-}" = "--lock-fd" ]; then
+        inherited_lock="${2:-}"
+        [[ "$inherited_lock" =~ ^[1-9][0-9]{0,5}$ ]] && [ "$inherited_lock" -ge 3 ] || {
+            err "Descriptor de bloqueo no válido."; exit 2;
+        }
+        [ "$(readlink "/proc/self/fd/$inherited_lock")" = "$MAINTENANCE_LOCK" ] || {
+            err "El bloqueo heredado no corresponde a AiO."; exit 2;
+        }
+        shift 2
+    fi
+
+    # Huella del plan mostrado por la GUI antes de solicitar autorización.
+    if [ "${1:-}" = "--upgrade-plan" ]; then
+        [[ "${2:-}" =~ ^[0-9a-f]{64}$ ]] || { err "Plan APT no válido."; exit 2; }
+        UPGRADE_PLAN="$2"
+        shift 2
+    fi
+
+    if [ "${1:-}" = "--autoremove-plan" ]; then
+        [[ "${2:-}" =~ ^[0-9a-f]{64}$ ]] || { err "Plan de autoremove no válido."; exit 2; }
+        AUTOREMOVE_PLAN="$2"
+        shift 2
+    fi
+    if [ "${1:-}" = "--review-cleanup" ]; then
+        REVISAR_LIMPIEZA=1
+        shift
+    fi
+
+    case "${1:-}" in
+        --refresh-diagnostic-apt)
+            [ "$#" -eq 1 ] || { err "Argumentos de diagnóstico no válidos."; exit 2; }
+            install -d -o root -g root -m 0755 /run/aio-debian-gui-2 || exit 1
+            umask 077
+            exec 9>"$MAINTENANCE_LOCK" || exit 1
+            umask 022
+            chmod 0600 "$MAINTENANCE_LOCK" || exit 1
+            flock -n 9 || { err "Ya hay otro mantenimiento de AiO en curso."; exit 1; }
+            AIO_PRIV_LOCK_FD=9
+            refrescar_indices_diagnostico
+            exit $?
+            ;;
+        --schedule-save)
+            [ "$#" -eq 2 ] || { err "Configuración de programación no válida."; exit 2; }
+            [ -r "$SCHEDULER_MODULE" ] || { err "Instala la integración de programación de AiO en el anfitrión."; exit 1; }
+            local schedule_uid
+            schedule_uid=$(pkexec_uid) || exit 1
+            echo "##SCHEDULE:authorized"
+            ejecutar_programador --configure "$schedule_uid" "$2"
+            exit $?
+            ;;
+        --schedule-remove)
+            [ "$#" -eq 1 ] || { err "Argumentos de programación no válidos."; exit 2; }
+            [ -r "$SCHEDULER_MODULE" ] || { err "Instala la integración de programación de AiO en el anfitrión."; exit 1; }
+            local schedule_uid
+            schedule_uid=$(pkexec_uid) || exit 1
+            echo "##SCHEDULE:authorized"
+            ejecutar_programador --remove "$schedule_uid"
+            exit $?
+            ;;
+        --check-update-self-testing)
+            [ "$#" -eq 1 ] || exit 2
+            actualizar_aiodebian_testing comprobar
+            exit $?
+            ;;
+        --update-self-testing)
+            [ "$#" -eq 2 ] || exit 2
+            actualizar_aiodebian_testing instalar "$2"
+            exit $?
+            ;;
+        --check-update-self)
+            [ "$#" -eq 1 ] || { err "Uso: $0 [--lang LOCALE] --check-update-self"; exit 2; }
+            actualizar_aiodebian_estable comprobar
+            exit $?
+            ;;
+        --update-self)
+            [ "$#" -ge 1 ] && [ "$#" -le 2 ] || { err "Uso: $0 [--lang LOCALE] --update-self [VERSION]"; exit 2; }
+            actualizar_aiodebian_estable instalar "${2:-}"
+            exit $?
+            ;;
+        --backup-install)
+            [ "$#" -eq 2 ] || { err "Uso: $0 [--lang LOCALE] --backup-install timeshift|deja-dup"; exit 2; }
+            instalar_aplicacion_backup "$2"
+            exit $?
+            ;;
+        --recommended-install)
+            [ "$#" -eq 2 ] || { err "Uso: $0 [--lang LOCALE] --recommended-install audacity|baobab|btop|celluloid|chromium|deluge|firefox|flameshot|ghostty|gimp|gnome-boxes|gnome-camera|gparted|handbrake|hplip-gui|htop|kamoso|kdenlive|kitty|qbittorrent|retroarch|vlc"; exit 2; }
+            instalar_aplicacion_recomendada "$2"
+            exit $?
+            ;;
+        --enable-passwordless)
+            [ "$#" -eq 1 ] || { err "Uso: $0 [--lang LOCALE] --enable-passwordless"; exit 2; }
+            habilitar_sin_contrasena
+            exit $?
+            ;;
+        --disable-passwordless)
+            [ "$#" -eq 1 ] || { err "Uso: $0 [--lang LOCALE] --disable-passwordless"; exit 2; }
+            deshabilitar_sin_contrasena
+            exit $?
+            ;;
+    esac
+
+    local pasos=() s
+    for s in "$@"; do
+        if [ -z "${TITULOS[$s]+x}" ]; then
+            err "Paso desconocido: $s" >&2
+            exit 2
+        fi
+        pasos+=("$s")
+    done
+    [ ${#pasos[@]} -gt 0 ] || { err "No se indicó ningún paso." >&2; exit 2; }
+    if [[ " ${pasos[*]} " == *" autoremove "* && " ${pasos[*]} " == *" autopurge "* ]]; then
+        err "Selecciona una sola tarea de limpieza de dependencias."
+        exit 2
+    fi
+    local distro
+    distro=$(leer_distribucion) || exit 1
+    for s in "${pasos[@]}"; do
+        case "$distro:$s" in
+            ubuntu:backports-kernel-mesa|ubuntu:revertir-backports|ubuntu:nvidia-driver|debian:ubuntu-hwe)
+                err "La tarea $s no es compatible con la distribución detectada."
+                exit 2 ;;
+        esac
+    done
+
+    local secuencia=" ${pasos[*]} "
+    if [[ "$secuencia" == *" upgrade "* ]] &&
+       [[ "$secuencia" != *" autoremove "*" upgrade "* &&
+          "$secuencia" != *" autoclean "*" upgrade "* &&
+          "$secuencia" != *" autoclean "*" autoremove "* ]] &&
+       [ -z "$UPGRADE_PLAN" ] && [ -z "$AUTOREMOVE_PLAN" ]; then
+        APT_RUTINA=1
+        for s in "${pasos[@]}"; do
+            case "$s" in
+                clock|upgrade|autoremove|autoclean|flatpak-update|snap-update|rebootcheck) ;;
+                *) APT_RUTINA=0; break ;;
+            esac
+        done
+    fi
+
+    # Un bloqueo común impide solapar tareas manuales y programadas de AiO.
+    if [ -z "$inherited_lock" ]; then
+        install -d -o root -g root -m 0755 /run/aio-debian-gui-2 || exit 1
+        umask 077
+        exec 9>"$MAINTENANCE_LOCK" || exit 1
+        umask 022
+        chmod 0600 "$MAINTENANCE_LOCK" || exit 1
+        inherited_lock=9
+    fi
+    if ! flock -n "$inherited_lock"; then
+        err "Ya hay otro mantenimiento de AiO en curso."
+        exit 1
+    fi
+    AIO_PRIV_LOCK_FD="$inherited_lock"
+
+    local total=${#pasos[@]} i=0 fallos=0 resultado
+    for s in "${pasos[@]}"; do
+        i=$((i + 1))
+        echo "##STEP:${i}:${total}:${TITULOS[$s]}"
+        resultado=0
+        if [[ "$s" == gnome-ext-* ]]; then
+            instalar_extension_gnome "$s" || resultado=$?
+        else
+            "paso_${s//-/_}" || resultado=$?
+        fi
+        if [ "$resultado" -eq 3 ] && [[ "$s" == autoremove || "$s" == autopurge ]]; then
+            echo "##RESULT:${s}:2"
+        elif [ "$resultado" -ne 0 ]; then
+            echo "##RESULT:${s}:1"
+            fallos=1
+            if [ "$APT_RUTINA" -eq 1 ] || [[ "$CRITICOS" == *" $s "* ]]; then
+                echo "##DONE:1"
+                exit 1
+            fi
+        else
+            echo "##RESULT:${s}:0"
+        fi
+    done
+
+    echo "##DONE:${fallos}"
+    [ "$fallos" -eq 0 ]
+}
+
+# Permite hacer 'source' del archivo para pruebas sin ejecutar nada
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+    main "$@"
+fi

@@ -1,0 +1,16 @@
+[Unit]
+Description=AiO Debian GUI 2 scheduled maintenance for UID %i
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/aio-debian-gui-2/aio_core/scheduler.py --run %i
+# Una transacción APT en curso debe terminar aunque sea larga.
+TimeoutStartSec=infinity
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+UMask=0022
+StandardOutput=journal
+StandardError=journal

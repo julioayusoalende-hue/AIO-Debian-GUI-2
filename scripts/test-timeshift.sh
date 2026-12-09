@@ -1,7 +1,7 @@
 #!/bin/bash
 # Pruebas sin ejecutar Timeshift real ni modificar el sistema.
 set -euo pipefail
-source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 timeshift() {
     case "${1:-}" in
         --create) [[ "${FAKE_TIMESHIFT:-ok}" == ok ]] ;;

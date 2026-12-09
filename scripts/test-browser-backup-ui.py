@@ -20,10 +20,10 @@ if not Gtk.init_check([])[0]:
     sys.exit(0)
 
 root = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui"))
+sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui-2"))
 from aio_core import browser_backup as backend
 
-source = root / "package/usr/bin/aio-debian-gui"
+source = root / "package/usr/bin/aio-debian-gui-2"
 tree = ast.parse(source.read_text())
 cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "VentanaPrincipal")
 env = {"Gtk": Gtk, "GLib": GLib, "Path": Path, "os": os, "datetime": datetime,

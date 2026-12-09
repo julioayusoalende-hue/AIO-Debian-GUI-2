@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, os.path.abspath("package/usr/lib/aio-debian-gui"))
+sys.path.insert(0, os.path.abspath("package/usr/lib/aio-debian-gui-2"))
 from aio_core import appearance, preferences
 
 assert appearance.preferencia_portal(1) == "oscuro"
@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
         f.write('{"idioma":"es","tema":"oscuro","modo_simple":false}')
     assert preferences.cargar_preferencias(path, defaults)["tema"] == "oscuro"
 
-src = Path("package/usr/bin/aio-debian-gui").read_text(encoding="utf-8")
+src = Path("package/usr/bin/aio-debian-gui-2").read_text(encoding="utf-8")
 ast.parse(src)
 assert 'combo_tema.append("sistema", traducir("Seguir el sistema"))' in src
 print("✔ tema sistema (portal/GNOME/GTK), ajustes manuales y migración de preferencias")

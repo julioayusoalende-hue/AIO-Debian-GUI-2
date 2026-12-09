@@ -5,13 +5,13 @@ import sys
 from types import SimpleNamespace
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'package', 'usr', 'lib', 'aio-debian-gui'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'package', 'usr', 'lib', 'aio-debian-gui-2'))
 
 from aio_core import constants
 
 VALID_RULE = '''polkit.addRule(function(action, subject) {
-    if (action.id === "es.aiodebian.gui.mantenimiento" &&
-        action.lookup("program") === "/usr/lib/aio-debian-gui/aio-debian-gui-helper" &&
+    if (action.id === "es.aiodebian.gui2.mantenimiento" &&
+        action.lookup("program") === "/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper" &&
         subject.user === "julio" &&
         subject.local &&
         subject.active) {

@@ -18,7 +18,7 @@ from gi.repository import GLib, Gtk
 if not Gtk.init_check([])[0]:
     print('Sin pantalla: prueba GTK de programación omitida.')
     sys.exit(0)
-loader = importlib.machinery.SourceFileLoader('scheduler_ui', 'package/usr/bin/aio-debian-gui')
+loader = importlib.machinery.SourceFileLoader('scheduler_ui', 'package/usr/bin/aio-debian-gui-2')
 spec = importlib.util.spec_from_loader(loader.name, loader)
 app = importlib.util.module_from_spec(spec)
 loader.exec_module(app)

@@ -15,7 +15,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui-2"))
 from aio_core import browser_backup as backup
 from aio_core import browser_secrets
 

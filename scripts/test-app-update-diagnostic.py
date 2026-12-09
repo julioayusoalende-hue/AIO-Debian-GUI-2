@@ -5,12 +5,12 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-module = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui/aio_core/updates.py"
+module = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui-2/aio_core/updates.py"
 spec = importlib.util.spec_from_file_location("aio_updates", module)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
-APPID = "io.github.julioayusoalende_hue.aio_debian_gui"
+APPID = "io.github.julioayusoalende_hue.aio_debian_gui_2"
 
 
 def process(code=0, out="", err=""):
@@ -19,9 +19,9 @@ def process(code=0, out="", err=""):
 
 def apt_simulated(args, **kw):
     assert kw["check"] is False
-    if args[:3] == ["apt-cache", "policy", "aio-debian-gui"]:
+    if args[:3] == ["apt-cache", "policy", "aio-debian-gui-2"]:
         assert kw["env"]["LC_ALL"] == "C", "apt-cache policy debe ejecutarse en locale C"
-    if args[:3] == ["apt-cache", "policy", "aio-debian-gui"]:
+    if args[:3] == ["apt-cache", "policy", "aio-debian-gui-2"]:
         return process(out="  Installed: 2.0.6\n  Candidate: 2.0.7\n")
     assert args == ["dpkg", "--compare-versions", "2.0.7", "gt", "2.0.6"]
     return process()

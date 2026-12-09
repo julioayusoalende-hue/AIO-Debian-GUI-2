@@ -5,7 +5,7 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.abspath("package/usr/lib/aio-debian-gui"))
+sys.path.insert(0, os.path.abspath("package/usr/lib/aio-debian-gui-2"))
 from aio_core import history
 
 with tempfile.TemporaryDirectory() as temp:

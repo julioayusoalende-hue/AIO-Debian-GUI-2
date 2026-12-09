@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'package', 'usr', 'lib', 'aio-debian-gui'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'package', 'usr', 'lib', 'aio-debian-gui-2'))
 
 import gi
 
@@ -178,7 +178,7 @@ def test_health_shows_failed_systemd_units(monkeypatch):
     from aio_core.health_dashboard import HealthDashboard
 
     command = ('systemctl', '--failed', '--no-pager')
-    output = 'aio-debian-gui-maintenance@1000.service loaded failed failed'
+    output = 'aio-debian-gui-2-maintenance@1000.service loaded failed failed'
     window = Gtk.Window()
     window._iniciar_operacion = Mock(return_value=1)
     window._finalizar_operacion = Mock()

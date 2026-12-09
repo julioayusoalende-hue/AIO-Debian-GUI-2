@@ -25,7 +25,7 @@ case "$CHANNEL" in
         ;;
     *) echo "APT_CHANNEL no válido." >&2; exit 1 ;;
 esac
-KEYRING="$ROOT/package/usr/share/keyrings/aio-debian-gui.gpg"
+KEYRING="$ROOT/package/usr/share/keyrings/aio-debian-gui-2.gpg"
 [[ "$KEEP" =~ ^[1-9][0-9]{0,2}$ ]] || { echo "KEEP_VERSIONS no válido." >&2; exit 1; }
 
 # La clave de firma debe ser la incluida en el proyecto, también si se pasa EXPECTED_FPR.
@@ -38,23 +38,23 @@ gpg --batch --list-secret-keys "$FPR" >/dev/null 2>&1 || {
     echo "Falta la clave privada correspondiente a $FPR." >&2; exit 1;
 }
 
-[ "$(dpkg-deb -f "$DEB" Package)" = "aio-debian-gui" ] &&
+[ "$(dpkg-deb -f "$DEB" Package)" = "aio-debian-gui-2" ] &&
     [ "$(dpkg-deb -f "$DEB" Architecture)" = "all" ] || {
     echo "El paquete principal no es válido." >&2; exit 1;
 }
 VERSION=$(dpkg-deb -f "$DEB" Version)
 PUBLIC_VERSION=${VERSION#*:}
 [[ "$VERSION" =~ $VERSION_PATTERN ]] &&
-    [ "$(basename "$DEB")" = "aio-debian-gui_${PUBLIC_VERSION}_all.deb" ] || {
+    [ "$(basename "$DEB")" = "aio-debian-gui-2_${PUBLIC_VERSION}_all.deb" ] || {
     echo "Nombre o versión del paquete principal no válidos." >&2; exit 1;
 }
 if [ -n "$HOST_DEB" ]; then
-    [ "$(dpkg-deb -f "$HOST_DEB" Package)" = "aio-debian-gui-host" ] &&
+    [ "$(dpkg-deb -f "$HOST_DEB" Package)" = "aio-debian-gui-2-host" ] &&
         [ "$(dpkg-deb -f "$HOST_DEB" Architecture)" = "all" ] &&
         [ "$(dpkg-deb -f "$HOST_DEB" Version)" = "$VERSION" ] &&
-        [ "$(dpkg-deb -f "$HOST_DEB" Conflicts)" = "aio-debian-gui" ] &&
+        [ "$(dpkg-deb -f "$HOST_DEB" Conflicts)" = "aio-debian-gui-2" ] &&
         [ -z "$(dpkg-deb -f "$HOST_DEB" Replaces)" ] &&
-        [ "$(basename "$HOST_DEB")" = "aio-debian-gui-host_${VERSION}_all.deb" ] || {
+        [ "$(basename "$HOST_DEB")" = "aio-debian-gui-2-host_${VERSION}_all.deb" ] || {
         echo "El paquete host no coincide con el paquete principal." >&2; exit 1;
     }
 fi
@@ -63,7 +63,7 @@ if [ -n "$AYUSOS_DEB" ]; then
     AYUSOS_VERSION=$(dpkg-deb -f "$AYUSOS_DEB" Version)
     AYUSOS_PUBLIC_VERSION=${AYUSOS_VERSION#*:}
     [ "$AYUSOS_VERSION" = "$PUBLIC_VERSION" ] &&
-        [[ "$(dpkg-deb -f "$AYUSOS_DEB" Depends)" == "aio-debian-gui (>= $VERSION),"* ]] &&
+        [[ "$(dpkg-deb -f "$AYUSOS_DEB" Depends)" == "aio-debian-gui-2 (>= $VERSION),"* ]] &&
         [ "$(dpkg-deb -f "$AYUSOS_DEB" Package)" = "ayusos-control-center" ] &&
         [ "$(dpkg-deb -f "$AYUSOS_DEB" Architecture)" = "all" ] &&
         [ "$(basename "$AYUSOS_DEB")" = "ayusos-control-center_${AYUSOS_PUBLIC_VERSION}_all.deb" ] || {
@@ -80,7 +80,7 @@ fi
 # artefactos antiguos en el pool. Requiere intervención explícita.
 if [ -d "$SITE/pool/main" ]; then
     EXISTING_PACKAGES=$(cd "$SITE" && dpkg-scanpackages --multiversion --arch all pool/main /dev/null)
-    if grep -qx 'Package: aio-debian-gui-host' <<< "$EXISTING_PACKAGES"; then
+    if grep -qx 'Package: aio-debian-gui-2-host' <<< "$EXISTING_PACKAGES"; then
         echo "El repositorio global contiene un paquete host; no se publicará." >&2
         exit 1
     fi
@@ -92,7 +92,7 @@ publish_appstream() (
     stage=$(mktemp -d)
     trap 'rm -rf -- "$stage"' EXIT
     dpkg-deb -x "$deb" "$stage"
-    local metainfo="$stage/usr/share/metainfo/io.github.julioayusoalende_hue.aio_debian_gui.metainfo.xml"
+    local metainfo="$stage/usr/share/metainfo/io.github.julioayusoalende_hue.aio_debian_gui_2.metainfo.xml"
     [ -f "$metainfo" ] || return 0
 
     # DEP-11 ofrece la ficha a GNOME Software incluso antes de instalar.
@@ -102,10 +102,10 @@ import xml.etree.ElementTree as ET
 
 metainfo, origin, destination = sys.argv[1:]
 component = ET.parse(metainfo).getroot()
-ET.SubElement(component, "pkgname").text = "aio-debian-gui"
+ET.SubElement(component, "pkgname").text = "aio-debian-gui-2"
 ET.SubElement(component, "icon", type="remote", width="128", height="128").text = (
     "https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/"
-    "package/usr/share/icons/hicolor/128x128/apps/aio-debian-gui.png"
+    "package/usr/share/icons/hicolor/128x128/apps/aio-debian-gui-2.png"
 )
 categories = ET.SubElement(component, "categories")
 ET.SubElement(categories, "category").text = "System"
@@ -149,7 +149,7 @@ publish_repo() {
     xz -9ekf "$bin/Packages"
     local indices=(main/binary-all/Packages main/binary-all/Packages.gz main/binary-all/Packages.xz)
     if [ "$CHANNEL" = stable ]; then
-        if [ "$package" = aio-debian-gui ]; then
+        if [ "$package" = aio-debian-gui-2 ]; then
             publish_appstream "$deb" "$dist" "$label"
         fi
         if [ -f "$dist/main/dep11/Components-all.yml.gz" ]; then
@@ -178,17 +178,17 @@ publish_repo() {
     gpg "${GPG_ARGS[@]}" --armor --detach-sign -o "$dist/Release.gpg" "$dist/Release"
 }
 
-publish_repo "$SITE" "$DEB" aio-debian-gui aio-debian-gui
+publish_repo "$SITE" "$DEB" aio-debian-gui-2 aio-debian-gui-2
 if [ -n "$AYUSOS_DEB" ]; then
-    publish_repo "$SITE" "$AYUSOS_DEB" ayusos-control-center aio-debian-gui
+    publish_repo "$SITE" "$AYUSOS_DEB" ayusos-control-center aio-debian-gui-2
 fi
 if [ -n "$HOST_DEB" ]; then
-    publish_repo "$SITE/host-repo" "$HOST_DEB" aio-debian-gui-host aio-debian-gui-host aio-debian-gui
+    publish_repo "$SITE/host-repo" "$HOST_DEB" aio-debian-gui-2-host aio-debian-gui-2-host aio-debian-gui-2
 fi
 
 # --- Clave pública y portada -----------------------------------------------------------
 if [ "$CHANNEL" = stable ]; then
-    cp -f "$KEYRING" "$SITE/aio-debian-gui.gpg"
+    cp -f "$KEYRING" "$SITE/aio-debian-gui-2.gpg"
     touch "$SITE/.nojekyll"
     cp -f "$ROOT/scripts/site-index.html" "$SITE/index.html"
 fi

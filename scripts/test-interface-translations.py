@@ -6,10 +6,10 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui"))
+sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui-2"))
 from aio_core.translations import TRADUCCIONES
 
-path = root / "package/usr/bin/aio-debian-gui"
+path = root / "package/usr/bin/aio-debian-gui-2"
 source = path.read_text(encoding="utf-8")
 tree = ast.parse(source)
 namespace = {"re": re, "TRADUCCIONES": TRADUCCIONES}

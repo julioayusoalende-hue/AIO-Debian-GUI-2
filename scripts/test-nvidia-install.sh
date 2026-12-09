@@ -2,7 +2,7 @@
 # Pruebas sin privilegios y sin cambios en APT: los comandos están simulados.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 # Verificación real de la función de estado con comandos simulados.
@@ -100,7 +100,7 @@ EXTRA=""
 # nvidia_paquetes_extra real: con GNOME sin sesiones X11 pide xserver-xorg y gnome-session-xsession.
 (
     unset -f nvidia_paquetes_extra
-    source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+    source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
     paquete_instalado() { case "$1" in gnome-session|linux-headers-amd64) return 0 ;; *) return 1 ;; esac; }
     uname() { echo 6.12.1-amd64; }
     apt-cache() { printf '  Candidate: 550.163.01-1\n'; }

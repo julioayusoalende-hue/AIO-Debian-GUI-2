@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui"))
+sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui-2"))
 from software_manager import admin, backend
 from software_manager.manager import SoftwareManagerPage
 
@@ -110,8 +110,8 @@ page.open_local_file('/tmp/x.deb')
 assert opened == [('ref', '/tmp/x.flatpakref'), ('deb', '/tmp/x.deb')]
 
 # El helper acepta la operación nueva en modo sin contraseña.
-helper = (root / 'package/usr/lib/aio-debian-gui/aio-debian-gui-helper').read_text()
+helper = (root / 'package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper').read_text()
 assert '|install-flatpakref|' in helper
-desktop = (root / 'package/usr/share/applications/aio-debian-gui.desktop').read_text()
+desktop = (root / 'package/usr/share/applications/aio-debian-gui-2.desktop').read_text()
 assert 'application/vnd.flatpak.ref;' in desktop
 print('archivos locales: OK')

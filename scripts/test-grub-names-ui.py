@@ -16,7 +16,7 @@ from gi.repository import Gtk
 if not Gtk.init_check([])[0]:
     print("Sin pantalla: prueba GTK de nombres GRUB omitida (usar xvfb-run).")
     sys.exit(0)
-source = Path(__file__).resolve().parents[1] / "package/usr/bin/aio-debian-gui"
+source = Path(__file__).resolve().parents[1] / "package/usr/bin/aio-debian-gui-2"
 tree = ast.parse(source.read_text())
 cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "VentanaPrincipal")
 method = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "_editar_nombres_grub")

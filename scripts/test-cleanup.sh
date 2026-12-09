@@ -2,7 +2,7 @@
 # Pruebas de limpieza segura sin tocar APT, journals, Flatpak ni Snap reales.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-HELPER="$PWD/package/usr/lib/aio-debian-gui/aio-debian-gui-helper"
+HELPER="$PWD/package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper"
 source "$HELPER"
 
 TMP=$(mktemp -d)

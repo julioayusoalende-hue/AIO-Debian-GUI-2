@@ -6,10 +6,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-sys.path.insert(0, str(Path('package/usr/lib/aio-debian-gui').resolve()))
+sys.path.insert(0, str(Path('package/usr/lib/aio-debian-gui-2').resolve()))
 from aio_core import preflight, scheduler
 
-source = ast.parse(Path('package/usr/bin/aio-debian-gui').read_text())
+source = ast.parse(Path('package/usr/bin/aio-debian-gui-2').read_text())
 window = next(n for n in source.body if isinstance(n, ast.ClassDef) and n.name == 'VentanaPrincipal')
 visible = next(n for n in window.body if isinstance(n, ast.FunctionDef) and n.name == '_visible')
 ns = {}

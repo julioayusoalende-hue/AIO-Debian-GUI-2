@@ -2,7 +2,7 @@
 # Exercise the task with mock commands; never modify the real snapd installation.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 TEST_DIR=$(mktemp -d)
 trap 'rm -rf "$TEST_DIR"' EXIT
 paquete_instalado() { [ "${TEST_MODE:-ok}" != absent ]; }

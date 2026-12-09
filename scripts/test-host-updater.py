@@ -17,9 +17,9 @@ try:
     core = WORK / "aio_core"
     core.mkdir()
     (core / "__init__.py").touch()
-    for source in ("package/usr/lib/aio-debian-gui/aio_core/host_repository.py",
-                   "host-package/usr/lib/aio-debian-gui/aio_core/host_requests.py",
-                   "host-package/usr/lib/aio-debian-gui/aio_core/host_updater.py"):
+    for source in ("package/usr/lib/aio-debian-gui-2/aio_core/host_repository.py",
+                   "host-package/usr/lib/aio-debian-gui-2/aio_core/host_requests.py",
+                   "host-package/usr/lib/aio-debian-gui-2/aio_core/host_updater.py"):
         shutil.copy(ROOT / source, core)
     sys.path.insert(0, str(WORK))
     updater = importlib.import_module("aio_core.host_updater")
@@ -38,7 +38,7 @@ try:
                                    stdout=f"installed\t{version}\t{'hold' if hold else 'install'}\n")
         if args[0].endswith("dpkg-deb"):
             return SimpleNamespace(returncode=0, stderr="", stdout=state.get(
-                "fields", "Package: aio-debian-gui-host\nVersion: 2.10.9\n"))
+                "fields", "Package: aio-debian-gui-2-host\nVersion: 2.10.9\n"))
         if args[1] == "--force-confold":
             if state["dpkg"]:
                 return SimpleNamespace(returncode=1, stdout="", stderr="fallo")

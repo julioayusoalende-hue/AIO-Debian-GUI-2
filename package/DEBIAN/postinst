@@ -7,13 +7,13 @@ if [ "${1:-}" = configure ]; then
     if [ -r /etc/os-release ]; then
         . /etc/os-release
     fi
-    icon=aio-debian-gui
+    icon=aio-debian-gui-2
     if [ "$ID" = ubuntu ]; then
-        icon=aio-debian-gui-ubuntu
+        icon=aio-debian-gui-2-ubuntu
     fi
-    desktop=/usr/share/applications/aio-debian-gui.desktop
+    desktop=/usr/share/applications/aio-debian-gui-2.desktop
     if [ -f "$desktop" ]; then
-        sed -i -E "s/^Icon=aio-debian-gui(-ubuntu)?$/Icon=$icon/" "$desktop"
+        sed -i -E "s/^Icon=aio-debian-gui-2(-ubuntu)?$/Icon=$icon/" "$desktop"
     fi
     if command -v gtk-update-icon-cache >/dev/null 2>&1; then
         gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
@@ -24,16 +24,16 @@ fi
 # /etc/polkit-1/rules.d en 0750 root:polkitd y el usuario no puede comprobar
 # el fichero. La copia en /var/lib permite que la GUI mantenga el interruptor.
 if [ "${1:-}" = configure ] && [ -d /etc/polkit-1/rules.d ]; then
-    install -d -o root -g root -m 0755 /var/lib/aio-debian-gui/passwordless
-    for rule in /etc/polkit-1/rules.d/50-aiodebian-gui-*.rules; do
+    install -d -o root -g root -m 0755 /var/lib/aio-debian-gui-2/passwordless
+    for rule in /etc/polkit-1/rules.d/50-aiodebian-gui-2-*.rules; do
         [ -f "$rule" ] || continue
-        uid=${rule##*/50-aiodebian-gui-}
+        uid=${rule##*/50-aiodebian-gui-2-}
         uid=${uid%.rules}
         case "$uid" in
             ''|*[!0-9]*) continue ;;
         esac
-        marker="/var/lib/aio-debian-gui/passwordless/${uid}.rules"
-        temp=$(mktemp /var/lib/aio-debian-gui/passwordless/.${uid}.XXXXXX)
+        marker="/var/lib/aio-debian-gui-2/passwordless/${uid}.rules"
+        temp=$(mktemp /var/lib/aio-debian-gui-2/passwordless/.${uid}.XXXXXX)
         if ! cat "$rule" > "$temp" || ! chmod 0644 "$temp" \
                 || ! chown root:root "$temp" || ! mv -f "$temp" "$marker"; then
             rm -f "$temp"

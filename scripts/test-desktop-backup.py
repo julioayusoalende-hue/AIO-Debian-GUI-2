@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.abspath("package/usr/lib/aio-debian-gui"))
+sys.path.insert(0, os.path.abspath("package/usr/lib/aio-debian-gui-2"))
 from aio_core import desktop_backup as backup
 
 assert backup.detect("ubuntu:GNOME") == "gnome"

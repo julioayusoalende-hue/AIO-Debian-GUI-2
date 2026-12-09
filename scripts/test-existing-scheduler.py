@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'package/usr/lib/aio-debian-gui'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'package/usr/lib/aio-debian-gui-2'))
 from aio_core import host_integration as integration
 from aio_core import scheduler
 
@@ -28,7 +28,7 @@ for formato in ('appimage', 'flatpak'):
         resources.assert_not_called()
         privileged.assert_not_called()
         command = run.call_args.args[0]
-        assert command[-2:] == ['/usr/lib/aio-debian-gui/aio-debian-gui-helper', '--schedule-status']
+        assert command[-2:] == ['/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper', '--schedule-status']
         assert (command[:2] == ['flatpak-spawn', '--host']) == (formato == 'flatpak')
     for invalid in ({**report, 'version': '0.0.1'}, {**report, 'available': False}, {**report, 'available': 'yes'}, {**report, 'config': {'enabled': True}}, [], None):
         with mock.patch.object(integration.subprocess, 'run', return_value=result(invalid)):
@@ -69,7 +69,7 @@ with mock.patch.object(integration, 'existing_scheduler', return_value=False), \
     update.assert_called_once_with('flatpak', '2.10.15')
     install.assert_not_called()
 
-native = subprocess.CompletedProcess([], 0, 'aio-debian-gui: /usr/lib/aio-debian-gui/aio-debian-gui-helper\n', '')
+native = subprocess.CompletedProcess([], 0, 'aio-debian-gui-2: /usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper\n', '')
 with mock.patch.object(integration.subprocess, 'run', return_value=native) as run:
     assert integration.request_host_update('appimage', '2.10.15') is False
     run.assert_called_once()

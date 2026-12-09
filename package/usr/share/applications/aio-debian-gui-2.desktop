@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=AiO Debian GUI 2
+GenericName=Mantenimiento del sistema
+Comment=Mantenimiento y configuración todo en uno para Debian
+Exec=aio-debian-gui-2 %f
+MimeType=application/vnd.debian.binary-package;application/x-deb;application/vnd.flatpak.ref;
+Icon=aio-debian-gui-2
+Terminal=false
+StartupNotify=true
+StartupWMClass=Aio-debian-gui-2
+Categories=System;Settings;PackageManager;
+Keywords=apt;flatpak;update;actualizar;mantenimiento;

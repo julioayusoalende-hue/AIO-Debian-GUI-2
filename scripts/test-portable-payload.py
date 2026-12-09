@@ -28,13 +28,13 @@ with tempfile.TemporaryDirectory() as tmp:
         (build / directory).mkdir(parents=True)
     sources = ['scripts/build-portable-payload.py', 'portable/aio-portable-update',
                'package/DEBIAN/control',
-               'host-package/usr/lib/systemd/system/aio-debian-gui-maintenance@.service']
+               'host-package/usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service']
     sources.extend('package' + target for target in u.FILES.values())
     for source in sources:
         target = build / source
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / source, target)
-    keyring = build / 'package/usr/share/keyrings/aio-debian-gui.gpg'
+    keyring = build / 'package/usr/share/keyrings/aio-debian-gui-2.gpg'
     keyring.parent.mkdir(parents=True)
     shutil.copyfile(key, keyring)
     build_env = env.copy()
@@ -42,12 +42,12 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([sys.executable, str(build / 'scripts/build-portable-payload.py')],
                    env=build_env, check=True, capture_output=True)
     _, bundled = u.verify((build / 'portable/payload.json').read_bytes(), key)
-    helper = bundled['aio-debian-gui-helper']
-    assert helper == (root / ('package' + u.FILES['aio-debian-gui-helper'])).read_bytes()
+    helper = bundled['aio-debian-gui-2-helper']
+    assert helper == (root / ('package' + u.FILES['aio-debian-gui-2-helper'])).read_bytes()
     # Exercise the read-only entry point of the signed helper against a local scheduler.
     scheduler = tmp / 'scheduler.py'
     scheduler.write_text('import sys\nprint(sys.argv[1])\n')
-    helper = helper.replace(b'/usr/lib/aio-debian-gui/aio_core/scheduler.py', os.fsencode(scheduler))
+    helper = helper.replace(b'/usr/lib/aio-debian-gui-2/aio_core/scheduler.py', os.fsencode(scheduler))
     helper_path = tmp / 'bundled-helper'
     helper_path.write_bytes(helper)
     status = subprocess.run(['bash', str(helper_path), '--schedule-status'],
@@ -88,12 +88,12 @@ with tempfile.TemporaryDirectory() as tmp:
             assert state.read_text() == '2.10.10\n'
             assert all(Path(target).read_bytes().startswith(b'new ') for target in targets.values())
             u.apply(envelope)  # Same version with intact files is a no-op.
-            helper = Path(targets['aio-debian-gui-helper'])
+            helper = Path(targets['aio-debian-gui-2-helper'])
             helper.unlink()
             u.apply(envelope)
-            assert helper.read_bytes() == b'new aio-debian-gui-helper'
+            assert helper.read_bytes() == b'new aio-debian-gui-2-helper'
             assert helper.stat().st_mode & 0o111
-            owner = subprocess.CompletedProcess([], 0, 'aio-debian-gui: ' + str(helper), '')
+            owner = subprocess.CompletedProcess([], 0, 'aio-debian-gui-2: ' + str(helper), '')
             with mock.patch.object(u.subprocess, 'run', return_value=owner):
                 helper.write_bytes(b'deb-owned')
                 u.apply(envelope)

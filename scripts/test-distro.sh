@@ -2,7 +2,7 @@
 # Comprobaciones de compatibilidad sin modificar el sistema.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-HELPER="$PWD/package/usr/lib/aio-debian-gui/aio-debian-gui-helper"
+HELPER="$PWD/package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper"
 TMP=$(mktemp -d)
 trap 'rm -rf -- "$TMP"' EXIT
 cat > "$TMP/debian" <<'EOF'

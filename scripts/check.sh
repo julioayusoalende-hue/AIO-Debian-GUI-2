@@ -8,10 +8,10 @@ fallos=0
 fallo() { echo "✘ $*" >&2; fallos=1; }
 bien()  { echo "✔ $*"; }
 
-GUI=package/usr/bin/aio-debian-gui
-HELPER=package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+GUI=package/usr/bin/aio-debian-gui-2
+HELPER=package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 
-for f in "$HELPER" scripts/*.sh ayusos-control-center/package/usr/lib/aio-debian-gui/extensions/ayusos/helper.sh; do
+for f in "$HELPER" scripts/*.sh ayusos-control-center/package/usr/lib/aio-debian-gui-2/extensions/ayusos/helper.sh; do
     bash -n "$f" && bien "sintaxis bash: $f" || fallo "sintaxis bash: $f"
 done
 
@@ -20,9 +20,9 @@ import ast, sys
 ast.parse(open(sys.argv[1], encoding="utf-8").read())
 PY
 
-python3 -c 'import ast, pathlib; [ast.parse(p.read_text(encoding="utf-8"), filename=str(p)) for p in pathlib.Path("package/usr/lib/aio-debian-gui/aio_core").glob("*.py")]' &&
+python3 -c 'import ast, pathlib; [ast.parse(p.read_text(encoding="utf-8"), filename=str(p)) for p in pathlib.Path("package/usr/lib/aio-debian-gui-2/aio_core").glob("*.py")]' &&
     bien "módulos core Python válidos" || fallo "sintaxis módulos core"
-python3 -c 'import ast, pathlib; [ast.parse(p.read_text(encoding="utf-8"), filename=str(p)) for p in pathlib.Path("ayusos-control-center/package/usr/lib/aio-debian-gui/extensions/ayusos").rglob("*.py")]' &&
+python3 -c 'import ast, pathlib; [ast.parse(p.read_text(encoding="utf-8"), filename=str(p)) for p in pathlib.Path("ayusos-control-center/package/usr/lib/aio-debian-gui-2/extensions/ayusos").rglob("*.py")]' &&
     bien "extensión AyusOS Python válida" || fallo "sintaxis extensión AyusOS"
 python3 -m unittest discover -s ayusos-control-center/tests -q &&
     bien "pruebas de extensión y onboarding" || fallo "pruebas de extensión y onboarding"
@@ -108,9 +108,9 @@ if command -v desktop-file-validate >/dev/null; then
 fi
 
 # La política no debe autorizar sesiones inactivas ni retener privilegios.
-if grep -Fq '<allow_any>no</allow_any>' package/usr/share/polkit-1/actions/es.aiodebian.gui.policy &&
-   grep -Fq '<allow_inactive>no</allow_inactive>' package/usr/share/polkit-1/actions/es.aiodebian.gui.policy &&
-   grep -Fq '<allow_active>auth_admin</allow_active>' package/usr/share/polkit-1/actions/es.aiodebian.gui.policy &&
+if grep -Fq '<allow_any>no</allow_any>' package/usr/share/polkit-1/actions/es.aiodebian.gui2.policy &&
+   grep -Fq '<allow_inactive>no</allow_inactive>' package/usr/share/polkit-1/actions/es.aiodebian.gui2.policy &&
+   grep -Fq '<allow_active>auth_admin</allow_active>' package/usr/share/polkit-1/actions/es.aiodebian.gui2.policy &&
    grep -Fq 'subject.active)' "$HELPER" &&
    grep -Fq 'subject.local &&' "$HELPER"; then
     bien "Polkit exige autorización por defecto; excepción opcional limitada a sesión local activa"
@@ -123,9 +123,9 @@ sh -n package/DEBIAN/postinst && bien "sintaxis postinst" || fallo "sintaxis pos
 # La versión del control debe tener una entrada única en el CHANGELOG.
 V=$(sed -n 's/^Version: //p' package/DEBIAN/control)
 V=${V#*:}
-SCHEDULER_VERSION=$(python3 -c 'import sys; sys.path.insert(0,"package/usr/lib/aio-debian-gui"); from aio_core.scheduler import VERSION; print(VERSION)')
+SCHEDULER_VERSION=$(python3 -c 'import sys; sys.path.insert(0,"package/usr/lib/aio-debian-gui-2"); from aio_core.scheduler import VERSION; print(VERSION)')
 [ "$SCHEDULER_VERSION" = "$V" ] && bien "versión del programador coincide con el paquete" || fallo "versión del programador incompatible"
-[ -f package/usr/lib/systemd/system/aio-debian-gui-maintenance@.service ] && bien "servicio de mantenimiento incluido" || fallo "falta servicio systemd"
+[ -f package/usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service ] && bien "servicio de mantenimiento incluido" || fallo "falta servicio systemd"
 [ "$(bash "$HELPER" --version)" = "$V" ] &&
     bien "versión del asistente coincide con el paquete" ||
     fallo "versión del asistente incompatible con el paquete"

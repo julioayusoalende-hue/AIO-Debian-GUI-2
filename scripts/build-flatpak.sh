@@ -1,12 +1,12 @@
 #!/bin/bash
-# Build Flatpak package for AiO Debian GUI
+# Build Flatpak package for AiO Debian GUI 2
 # Usage: ./build-flatpak.sh [--repo REPO_DIR] [--sign KEY_ID] [--gpg-homedir DIR] [--bundle FILE]
 
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-MANIFEST="io.github.julioayusoalende_hue.aio_debian_gui.yml"
+MANIFEST="io.github.julioayusoalende_hue.aio_debian_gui_2.yml"
 REPO_DIR="flatpak-repo"
 SIGN_KEY=""
 GPG_HOMEDIR=""
@@ -88,7 +88,7 @@ if [[ -n "$BUNDLE_FILE" ]]; then
     flatpak build-bundle \
         "$REPO_DIR" \
         "$BUNDLE_FILE" \
-        io.github.julioayusoalende_hue.aio_debian_gui \
+        io.github.julioayusoalende_hue.aio_debian_gui_2 \
         --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo
 fi
 

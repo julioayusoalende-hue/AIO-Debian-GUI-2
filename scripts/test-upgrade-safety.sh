@@ -4,10 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 (
     set -- --review-cleanup
-    source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+    source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
     [ -n "${_aio_review_fd:-}" ] && [ -e "/proc/self/fd/$_aio_review_fd" ]
 )
-source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 TEST_DIR=$(mktemp -d)
 trap 'rm -rf -- "$TEST_DIR"' EXIT
 PLAN='Inst nano [7.2] (7.3 Debian:stable)'

@@ -13,7 +13,7 @@ module = importlib.machinery.SourceFileLoader('portable_updater', str(root / 'po
 release = next(line.split(': ', 1)[1] for line in (root / 'package/DEBIAN/control').read_text().splitlines() if line.startswith('Version: '))
 files = {name: base64.b64encode((root / 'package' / target.lstrip('/')).read_bytes()).decode() for name, target in module.FILES.items()}
 # The portable service uses the shared update gate already used by the host package.
-files['aio-debian-gui-maintenance@.service'] = base64.b64encode((root / 'host-package/usr/lib/systemd/system/aio-debian-gui-maintenance@.service').read_bytes()).decode()
+files['aio-debian-gui-2-maintenance@.service'] = base64.b64encode((root / 'host-package/usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service').read_bytes()).decode()
 # The helper queries scheduler.py as the desktop user. Its administrative
 # commands already use aio-host-scheduler when that update gate is installed.
 data = json.dumps({'version': release, 'files': files}, sort_keys=True).encode()
@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as tmp:
     source = Path(tmp) / 'payload'
     signature = Path(tmp) / 'signature'
     source.write_bytes(data)
-    fingerprint = subprocess.check_output(['gpg', '--show-keys', '--with-colons', str(root / 'package/usr/share/keyrings/aio-debian-gui.gpg')], text=True)
+    fingerprint = subprocess.check_output(['gpg', '--show-keys', '--with-colons', str(root / 'package/usr/share/keyrings/aio-debian-gui-2.gpg')], text=True)
     fingerprint = next(line.split(':')[9] for line in fingerprint.splitlines() if line.startswith('fpr:'))
     args = ['gpg', '--batch', '--yes', '--local-user', fingerprint]
     if os.environ.get('GPG_PASSPHRASE'):

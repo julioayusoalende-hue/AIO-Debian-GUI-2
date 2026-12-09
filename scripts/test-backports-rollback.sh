@@ -2,7 +2,7 @@
 # Pruebas simuladas: no modifican APT, paquetes ni GRUB.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 debian_backports_codename() { printf 'trixie\n'; }
 kernel_backports_package() { printf 'linux-image-amd64\n'; }
 paquete_instalado() {

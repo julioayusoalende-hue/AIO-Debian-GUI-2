@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test Flatpak manifest and metadata for AiO Debian GUI."""
+"""Test Flatpak manifest and metadata for AiO Debian GUI 2."""
 import os
 import sys
 import xml.etree.ElementTree as ET
@@ -10,25 +10,25 @@ import yaml
 
 def test_manifest_exists():
     """Test that the Flatpak manifest exists."""
-    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui.yml"
+    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui_2.yml"
     assert manifest.exists(), f"Manifest not found: {manifest}"
     print("✓ Manifest exists")
 
 
 def test_manifest_valid_yaml():
     """Test that the manifest is valid YAML."""
-    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui.yml"
+    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui_2.yml"
     with open(manifest) as f:
         data = yaml.safe_load(f)
     assert data is not None, "Manifest is empty"
     assert "app-id" in data, "Missing app-id"
-    assert data["app-id"] == "io.github.julioayusoalende_hue.aio_debian_gui"
+    assert data["app-id"] == "io.github.julioayusoalende_hue.aio_debian_gui_2"
     print("✓ Manifest is valid YAML with correct app-id")
 
 
 def test_architecture_support():
     """Test that the manifest supports x86_64 and aarch64."""
-    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui.yml"
+    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui_2.yml"
     with open(manifest) as f:
         data = yaml.safe_load(f)
 
@@ -43,7 +43,7 @@ def test_architecture_support():
 
 def test_grub_tools_included():
     """Test that grub-script-check and related tools are included."""
-    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui.yml"
+    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui_2.yml"
     with open(manifest) as f:
         data = yaml.safe_load(f)
 
@@ -65,7 +65,7 @@ def test_grub_tools_included():
 
 def test_finish_args_grub_access():
     """Test that finish-args include GRUB filesystem access."""
-    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui.yml"
+    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui_2.yml"
     with open(manifest) as f:
         data = yaml.safe_load(f)
 
@@ -85,19 +85,19 @@ def test_finish_args_grub_access():
 
 def test_flatpak_id_env():
     """Test that FLATPAK_ID environment variable is set."""
-    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui.yml"
+    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui_2.yml"
     with open(manifest) as f:
         data = yaml.safe_load(f)
 
     finish_args = data.get("finish-args", [])
-    found = any("FLATPAK_ID=io.github.julioayusoalende_hue.aio_debian_gui" in arg for arg in finish_args)
+    found = any("FLATPAK_ID=io.github.julioayusoalende_hue.aio_debian_gui_2" in arg for arg in finish_args)
     assert found, "FLATPAK_ID not set in finish-args"
     print("✓ FLATPAK_ID environment variable configured")
 
 
 def test_metainfo_exists():
     """Test that metainfo.xml exists and is valid."""
-    metainfo = Path(__file__).resolve().parents[1] / "package/usr/share/metainfo/io.github.julioayusoalende_hue.aio_debian_gui.metainfo.xml"
+    metainfo = Path(__file__).resolve().parents[1] / "package/usr/share/metainfo/io.github.julioayusoalende_hue.aio_debian_gui_2.metainfo.xml"
     assert metainfo.exists(), f"Metainfo not found: {metainfo}"
 
     tree = ET.parse(metainfo)
@@ -105,7 +105,7 @@ def test_metainfo_exists():
     assert root.tag == "component"
     assert root.get("type") == "desktop-application"
     identificador = root.find("id")
-    assert identificador is not None and identificador.text == "io.github.julioayusoalende_hue.aio_debian_gui"
+    assert identificador is not None and identificador.text == "io.github.julioayusoalende_hue.aio_debian_gui_2"
 
     # Las entradas <releases> las genera scripts/build-deb.sh al empaquetar;
     # el metainfo del repositorio no debe llevar versiones estáticas.
@@ -115,7 +115,7 @@ def test_metainfo_exists():
 
 def test_desktop_file_exists():
     """Test that desktop file exists and has correct MIME types."""
-    desktop = Path(__file__).resolve().parents[1] / "package/usr/share/applications/aio-debian-gui.desktop"
+    desktop = Path(__file__).resolve().parents[1] / "package/usr/share/applications/aio-debian-gui-2.desktop"
     assert desktop.exists(), f"Desktop file not found: {desktop}"
 
     content = desktop.read_text()
@@ -127,29 +127,29 @@ def test_icons_exist():
     """Test that all required icon sizes exist."""
     icon_sizes = [48, 64, 128, 256, 512]
     for size in icon_sizes:
-        icon = Path(__file__).resolve().parents[1] / f"package/usr/share/icons/hicolor/{size}x{size}/apps/aio-debian-gui.png"
+        icon = Path(__file__).resolve().parents[1] / f"package/usr/share/icons/hicolor/{size}x{size}/apps/aio-debian-gui-2.png"
         assert icon.exists(), f"Missing icon: {icon}"
     print("✓ All icon sizes present")
 
 
 def test_polkit_policy_exists():
     """Test that polkit policy file exists."""
-    policy = Path(__file__).resolve().parents[1] / "package/usr/share/polkit-1/actions/es.aiodebian.gui.policy"
+    policy = Path(__file__).resolve().parents[1] / "package/usr/share/polkit-1/actions/es.aiodebian.gui2.policy"
     assert policy.exists(), f"Polkit policy not found: {policy}"
     content = policy.read_text()
-    assert "es.aiodebian.gui.mantenimiento" in content
+    assert "es.aiodebian.gui2.mantenimiento" in content
     print("✓ Polkit policy exists")
 
 
 def test_helper_scripts_exist():
     """Test that all helper scripts exist."""
     helpers = [
-        "aio-debian-gui-helper",
+        "aio-debian-gui-2-helper",
         "aio-grub-settings",
         "aio-apt-sources-backup",
         "aio-clock-enable",
     ]
-    base = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui"
+    base = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui-2"
     for helper in helpers:
         path = base / helper
         assert path.exists(), f"Missing helper: {path}"
@@ -159,7 +159,7 @@ def test_helper_scripts_exist():
 
 def test_core_modules_exist():
     """Test that all core Python modules exist."""
-    core_dir = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui/aio_core"
+    core_dir = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui-2/aio_core"
     required_modules = [
         "__init__.py",
         "clock.py",
@@ -198,7 +198,7 @@ def test_core_modules_exist():
 
 def test_recommended_icons_exist():
     """Test that recommended app icons exist."""
-    icon_dir = Path(__file__).resolve().parents[1] / "package/usr/share/aio-debian-gui/recommended-icons"
+    icon_dir = Path(__file__).resolve().parents[1] / "package/usr/share/aio-debian-gui-2/recommended-icons"
     assert icon_dir.exists(), "Recommended icons directory missing"
     icons = list(icon_dir.glob("*.png")) + list(icon_dir.glob("*.svg"))
     assert len(icons) > 20, f"Expected >20 recommended icons, found {len(icons)}"
@@ -207,7 +207,7 @@ def test_recommended_icons_exist():
 
 def test_backup_icons_exist():
     """Test that backup icons exist."""
-    icon_dir = Path(__file__).resolve().parents[1] / "package/usr/share/aio-debian-gui/backup-icons"
+    icon_dir = Path(__file__).resolve().parents[1] / "package/usr/share/aio-debian-gui-2/backup-icons"
     assert icon_dir.exists(), "Backup icons directory missing"
     icons = list(icon_dir.glob("*.png"))
     assert len(icons) > 0, "No backup icons found"
@@ -226,14 +226,14 @@ def test_version_consistency():
             break
 
     # Read version from main script
-    main_script = Path(__file__).resolve().parents[1] / "package/usr/bin/aio-debian-gui"
+    main_script = Path(__file__).resolve().parents[1] / "package/usr/bin/aio-debian-gui-2"
     content = main_script.read_text()
     import re
     match = re.search(r'AIO_DEBIAN_GUI_VERSION = "([^"]+)"', content)
     script_version = match.group(1) if match else None
 
     # Read version from helper
-    helper = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui/aio-debian-gui-helper"
+    helper = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper"
     content = helper.read_text()
     match = re.search(r'HELPER_VERSION=([^\n]+)', content)
     helper_version = match.group(1) if match else None
@@ -245,7 +245,7 @@ def test_version_consistency():
 
 def test_flatpak_manifest_schema():
     """Validate manifest against expected schema."""
-    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui.yml"
+    manifest = Path(__file__).resolve().parents[1] / "io.github.julioayusoalende_hue.aio_debian_gui_2.yml"
     with open(manifest) as f:
         data = yaml.safe_load(f)
 
@@ -258,7 +258,7 @@ def test_flatpak_manifest_schema():
     assert data["runtime"] == "org.gnome.Platform"
     assert data["sdk"] == "org.gnome.Sdk"
     assert data["runtime-version"] == "47"
-    assert data["command"] == "aio-debian-gui"
+    assert data["command"] == "aio-debian-gui-2"
 
     print("✓ Manifest schema valid")
 

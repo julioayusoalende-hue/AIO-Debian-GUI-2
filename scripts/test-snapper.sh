@@ -1,7 +1,7 @@
 #!/bin/bash
 # Pruebas aisladas: jamás se invoca Snapper real.
 set -euo pipefail
-source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 findmnt() {
     if [[ "$*" == *FSTYPE* ]]; then printf '%s\n' "${FAKE_FS:-btrfs}"
     else printf '%s\n' "${FAKE_TARGET:-/}"; fi

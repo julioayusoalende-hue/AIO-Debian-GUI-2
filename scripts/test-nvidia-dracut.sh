@@ -2,7 +2,7 @@
 # Comprueba que un fallo de dracut no marca NVIDIA como configurado.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT

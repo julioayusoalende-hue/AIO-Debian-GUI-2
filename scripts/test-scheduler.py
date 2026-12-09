@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path('package/usr/lib/aio-debian-gui').resolve()))
+sys.path.insert(0, str(Path('package/usr/lib/aio-debian-gui-2').resolve()))
 from aio_core import scheduler as s
 
 base = copy.deepcopy(s.DEFAULT)
@@ -50,7 +50,7 @@ legacy = {key: value for key, value in base.items() if key != 'launcher'}
 assert s.validate_config(legacy)['launcher'] is None
 unit = s.timer_text('1000', base)
 assert 'Persistent=true' in unit and 'WakeSystem=false' in unit
-assert 'Unit=aio-debian-gui-maintenance@1000.service' in unit
+assert 'Unit=aio-debian-gui-2-maintenance@1000.service' in unit
 for frequency in ('daily', 'weekly', 'monthly'):
     if Path('/usr/bin/systemd-analyze').exists():
         result = subprocess.run(['systemd-analyze', 'calendar', s.calendar({**base, 'frequency': frequency})], capture_output=True)
@@ -65,15 +65,15 @@ with patch.object(s.os, 'geteuid', return_value=1000):
 
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)
-    helper = root/'usr/lib/aio-debian-gui/aio-debian-gui-helper'
+    helper = root/'usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper'
     modules = helper.parent/'aio_core'
-    service = root/'usr/lib/systemd/system/aio-debian-gui-maintenance@.service'
+    service = root/'usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service'
     modules.mkdir(parents=True)
     service.parent.mkdir(parents=True)
-    shutil.copy('package/usr/lib/aio-debian-gui/aio-debian-gui-helper', helper)
-    shutil.copy('package/usr/lib/systemd/system/aio-debian-gui-maintenance@.service', service)
+    shutil.copy('package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper', helper)
+    shutil.copy('package/usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service', service)
     for name in ('__init__.py', 'scheduler.py', 'preflight.py'):
-        shutil.copy(Path('package/usr/lib/aio-debian-gui/aio_core')/name, modules/name)
+        shutil.copy(Path('package/usr/lib/aio-debian-gui-2/aio_core')/name, modules/name)
     with patch.multiple(s, HELPER=str(helper), SERVICE=service), \
          patch.object(s, 'host_supported', return_value=True), \
          patch.object(s.shutil, 'which', return_value='/usr/bin/systemctl'), \
@@ -81,12 +81,12 @@ with tempfile.TemporaryDirectory() as directory:
         assert s.available()
         (modules/'preflight.py').unlink()
         assert not s.available()
-    shutil.copy('package/usr/lib/aio-debian-gui/aio_core/preflight.py', modules/'preflight.py')
+    shutil.copy('package/usr/lib/aio-debian-gui-2/aio_core/preflight.py', modules/'preflight.py')
     isolated = subprocess.run(
         [sys.executable, '-I', str(modules/'scheduler.py'), '--status', '1000'],
         cwd=root, capture_output=True, text=True, check=True)
     assert json.loads(isolated.stdout)['version'] == s.VERSION
-    assert '/usr/lib/aio-debian-gui/aio_core/scheduler.py --run %i' in service.read_text()
+    assert '/usr/lib/aio-debian-gui-2/aio_core/scheduler.py --run %i' in service.read_text()
 
 with patch.object(Path, 'is_dir', return_value=True), \
      patch.object(Path, 'is_socket', return_value=True), \
@@ -98,7 +98,7 @@ with patch.object(Path, 'is_dir', return_value=True), \
     assert command[:4] == ['/usr/bin/runuser', '-u', 'julio', '--']
     assert 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus' in command
     assert command[-5:] == [
-        '--app-name=AiO Debian GUI', '--urgency=normal', '--expire-time=10000',
+        '--app-name=AiO Debian GUI 2', '--urgency=normal', '--expire-time=10000',
         'Mantenimiento programado completado',
         'El mantenimiento programado se ha realizado correctamente.',
     ]
@@ -157,7 +157,7 @@ with patch.object(Path, 'is_dir', return_value=True), \
     command = session_env.call_args.args[0]
     assert session_env.call_args_list[0].args[0][:4] == ['/usr/bin/runuser', '-u', 'julio', '--']
     assert command[:4] == ['/usr/bin/runuser', '-u', 'julio', '--']
-    assert '/usr/bin/aio-debian-gui' in command
+    assert '/usr/bin/aio-debian-gui-2' in command
     assert command[-1] == '--scheduled-reboot-required'
     assert '/usr/bin/systemd-run' in command
     assert '--setenv=DISPLAY=:0' in command and '--setenv=WAYLAND_DISPLAY=wayland-0' in command
@@ -175,18 +175,18 @@ with patch.object(Path, 'is_dir', return_value=True), \
     assert 'Actualizar los paquetes del sistema · Error' in command[-2]
     assert 'Limpiar la caché de paquetes · Pendiente' in command[-2]
     assert 'Comprobar si hace falta reiniciar' not in command[-2]
-    assert command[-1] == '/usr/bin/aio-debian-gui'
+    assert command[-1] == '/usr/bin/aio-debian-gui-2'
 
 # El usuario debe activar la acción para abrir la aplicación.
 for action, calls in [('open', 2), ('', 1)]:
-    argv = ['-c', '/usr/bin/notify-send', 'Título', 'Detalle', '/usr/bin/aio-debian-gui']
+    argv = ['-c', '/usr/bin/notify-send', 'Título', 'Detalle', '/usr/bin/aio-debian-gui-2']
     with patch.object(sys, 'argv', argv), patch.object(s.subprocess, 'run',
             return_value=SimpleNamespace(returncode=0, stdout=action)) as simulated:
         exec(s._NOTIFICATION_ACTION, {})
         assert simulated.call_count == calls
         assert '--action=open=Abrir AiO Debian' in simulated.call_args_list[0].args[0]
         if action:
-            assert simulated.call_args.args[0] == ['/usr/bin/aio-debian-gui']
+            assert simulated.call_args.args[0] == ['/usr/bin/aio-debian-gui-2']
 
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)

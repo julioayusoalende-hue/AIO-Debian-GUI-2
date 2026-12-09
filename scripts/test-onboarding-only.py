@@ -16,7 +16,7 @@ gi.require_version("Gtk", "3.0")
 
 ROOT = Path(__file__).resolve().parent.parent
 loader = importlib.machinery.SourceFileLoader(
-    "aio_onboarding_only_test", str(ROOT / "package/usr/bin/aio-debian-gui")
+    "aio_onboarding_only_test", str(ROOT / "package/usr/bin/aio-debian-gui-2")
 )
 spec = importlib.util.spec_from_loader(loader.name, loader)
 app = importlib.util.module_from_spec(spec)
@@ -30,7 +30,7 @@ def broken_onboarding(_window):
 def ejecutar(extensiones, durante_bucle=None):
     errores = io.StringIO()
     with (
-        patch.object(sys, "argv", ["aio-debian-gui", "--onboarding-only"]),
+        patch.object(sys, "argv", ["aio-debian-gui-2", "--onboarding-only"]),
         patch.object(app.os, "geteuid", return_value=1000),
         patch.object(app, "cargar_preferencias", return_value=app.PREFERENCIAS_DEFECTO.copy()),
         patch.object(app, "load_extensions", return_value=extensiones),
@@ -77,7 +77,7 @@ print("✔ onboarding-only: carga directa, éxito confirmado y reintento al cerr
 archivo = "/tmp/Paquete de prueba.deb"
 ventana = Mock(extensions=[])
 with (
-    patch.object(sys, "argv", ["aio-debian-gui", archivo]),
+    patch.object(sys, "argv", ["aio-debian-gui-2", archivo]),
     patch.object(app.os, "geteuid", return_value=1000),
     patch.object(app, "cargar_preferencias", return_value=app.PREFERENCIAS_DEFECTO.copy()),
     patch.object(app, "VentanaPrincipal", return_value=ventana),

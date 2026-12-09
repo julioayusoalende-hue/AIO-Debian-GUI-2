@@ -16,8 +16,8 @@ if not Gtk.init_check([])[0]:
     sys.exit(0)
 
 root = Path(__file__).resolve().parent.parent
-app = runpy.run_path(str(root / "package/usr/bin/aio-debian-gui"), run_name="ayusos_navigation_ui")
-sys.path.insert(0, str(root / "ayusos-control-center/package/usr/lib/aio-debian-gui/extensions"))
+app = runpy.run_path(str(root / "package/usr/bin/aio-debian-gui-2"), run_name="ayusos_navigation_ui")
+sys.path.insert(0, str(root / "ayusos-control-center/package/usr/lib/aio-debian-gui-2/extensions"))
 from ayusos import branding, extension
 
 preferencias = {"idioma": "es", "tema": "claro", "modo_simple": False}

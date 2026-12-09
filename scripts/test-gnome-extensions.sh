@@ -2,7 +2,7 @@
 # Pruebas de la lista blanca y el flujo de instalación sin descargar nada.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 
 [ "${EXTENSIONES_GNOME[gnome-ext-appindicator]}" = "appindicatorsupport@rgcjonas.gmail.com" ]
 [ "${EXTENSIONES_GNOME[gnome-ext-tiling-shell]}" = "tilingshell@ferrarodomenico.com" ]

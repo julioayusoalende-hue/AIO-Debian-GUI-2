@@ -21,7 +21,7 @@ else
     TESTING_VERSION=""
 fi
 PUBLIC_VERSION=${TESTING_VERSION:-$VERSION}
-SALIDA="dist/aio-debian-gui_${PUBLIC_VERSION}_all.deb"
+SALIDA="dist/aio-debian-gui-2_${PUBLIC_VERSION}_all.deb"
 
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
@@ -37,14 +37,14 @@ import shutil
 import sys
 
 stage, epoch, old, new, testing_icons = sys.argv[1:]
-stable_icon, testing_icon = "aio-debian-gui", "aio-debian-gui-testing"
+stable_icon, testing_icon = "aio-debian-gui-2", "aio-debian-gui-2-testing"
 files = [
     ("DEBIAN/control", f"Version: {epoch}{old}\n", f"Version: {epoch}{new}\n"),
-    ("usr/lib/aio-debian-gui/aio_core/scheduler.py", f"VERSION = '{old}'\n", f"VERSION = '{new}'\n"),
-    ("usr/lib/aio-debian-gui/aio-debian-gui-helper", f"HELPER_VERSION={old}\n", f"HELPER_VERSION={new}\n"),
-    ("usr/bin/aio-debian-gui", f'APP_ICON_NAME = "{stable_icon}"\n', f'APP_ICON_NAME = "{testing_icon}"\n'),
-    ("usr/share/applications/aio-debian-gui.desktop", f"Icon={stable_icon}\n", f"Icon={testing_icon}\n"),
-    ("usr/share/polkit-1/actions/es.aiodebian.gui.policy",
+    ("usr/lib/aio-debian-gui-2/aio_core/scheduler.py", f"VERSION = '{old}'\n", f"VERSION = '{new}'\n"),
+    ("usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper", f"HELPER_VERSION={old}\n", f"HELPER_VERSION={new}\n"),
+    ("usr/bin/aio-debian-gui-2", f'APP_ICON_NAME = "{stable_icon}"\n', f'APP_ICON_NAME = "{testing_icon}"\n'),
+    ("usr/share/applications/aio-debian-gui-2.desktop", f"Icon={stable_icon}\n", f"Icon={testing_icon}\n"),
+    ("usr/share/polkit-1/actions/es.aiodebian.gui2.policy",
      f"<icon_name>{stable_icon}</icon_name>", f"<icon_name>{testing_icon}</icon_name>"),
 ]
 for name, original, replacement in files:
@@ -61,7 +61,7 @@ for icon in sorted(icon_root.glob(f"*/apps/{stable_icon}.png")):
 PY
 fi
 
-NOTAS="$STAGE/usr/share/aio-debian-gui/release-notes.txt"
+NOTAS="$STAGE/usr/share/aio-debian-gui-2/release-notes.txt"
 SECCION=${PUBLIC_VERSION%%[~-]*}
 awk -v version="${PUBLIC_VERSION}" -v seccion="$SECCION" '
     $0 == "## " seccion { activo = 1; encontrados++; next }
@@ -89,7 +89,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 stage, version = Path(sys.argv[1]), sys.argv[2]
-component = stage / "usr/share/metainfo/io.github.julioayusoalende_hue.aio_debian_gui.metainfo.xml"
+component = stage / "usr/share/metainfo/io.github.julioayusoalende_hue.aio_debian_gui_2.metainfo.xml"
 tree = ET.parse(component)
 releases = ET.SubElement(tree.getroot(), "releases")
 date = datetime.fromtimestamp(int(os.environ["SOURCE_DATE_EPOCH"]), timezone.utc).date()
@@ -97,7 +97,7 @@ release = ET.SubElement(releases, "release", version=version, date=date.isoforma
                         type="development" if "~" in version or "+preview" in version else "stable")
 description = ET.SubElement(release, "description")
 points = ET.SubElement(description, "ul")
-notes = stage / "usr/share/aio-debian-gui/release-notes.txt"
+notes = stage / "usr/share/aio-debian-gui-2/release-notes.txt"
 for line in notes.read_text(encoding="utf-8").splitlines()[1:]:
     if line.strip():
         ET.SubElement(points, "li").text = line.removeprefix("• ").strip()
@@ -134,8 +134,8 @@ import sys
 
 stage, version = Path(sys.argv[1]), sys.argv[2]
 
-# Inyectar en usr/bin/aio-debian-gui
-main_path = stage / "usr/bin/aio-debian-gui"
+# Inyectar en usr/bin/aio-debian-gui-2
+main_path = stage / "usr/bin/aio-debian-gui-2"
 text = main_path.read_text(encoding="utf-8")
 marker = 'AIO_DEBIAN_GUI_VERSION = "'
 if marker in text:
@@ -145,13 +145,13 @@ if marker in text:
     text = text[:start] + version + text[end:]
 else:
     # Insertar después de las constantes de módulo (después de NOTAS_VERSION)
-    insert_after = 'NOTAS_VERSION = os.path.normpath(\n    os.path.join(os.path.dirname(__file__), "../share/aio-debian-gui/release-notes.txt")\n)'
+    insert_after = 'NOTAS_VERSION = os.path.normpath(\n    os.path.join(os.path.dirname(__file__), "../share/aio-debian-gui-2/release-notes.txt")\n)'
     idx = text.index(insert_after) + len(insert_after)
     text = text[:idx] + f'\n\nAIO_DEBIAN_GUI_VERSION = "{version}"\n' + text[idx:]
 main_path.write_text(text, encoding="utf-8")
 
-# Inyectar en usr/lib/aio-debian-gui/aio-debian-gui-helper
-helper_path = stage / "usr/lib/aio-debian-gui/aio-debian-gui-helper"
+# Inyectar en usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
+helper_path = stage / "usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper"
 if helper_path.exists():
     helper_text = helper_path.read_text(encoding="utf-8")
     helper_marker = 'HELPER_VERSION='
@@ -176,13 +176,13 @@ PYVERSION
 # Permisos normalizados (git/zip no los conservan siempre)
 find "$STAGE" -type d -exec chmod 755 {} +
 find "$STAGE" -type f -exec chmod 644 {} +
-chmod 755 "$STAGE/etc/grub.d/31_aio_ayusos" \
-    "$STAGE/etc/kernel/postinst.d/zzzz-aio-grub-names" \
-    "$STAGE/etc/kernel/postrm.d/zzzz-aio-grub-names" \
-    "$STAGE/usr/lib/aio-debian-gui/aio-grub-refresh-names" \
-    "$STAGE/usr/lib/aio-debian-gui/software_manager/admin.py" \
-    "$STAGE/DEBIAN/postinst" "$STAGE/DEBIAN/prerm" "$STAGE/usr/bin/aio-debian-gui" \
-          "$STAGE/usr/lib/aio-debian-gui/"{aio-debian-gui-helper,aio-apt-sources-backup,aio-grub-settings,aio-clock-enable}
+chmod 755 "$STAGE/etc/grub.d/31_aio_ayusos_2" \
+    "$STAGE/etc/kernel/postinst.d/zzzz-aio-grub-names-2" \
+    "$STAGE/etc/kernel/postrm.d/zzzz-aio-grub-names-2" \
+    "$STAGE/usr/lib/aio-debian-gui-2/aio-grub-refresh-names" \
+    "$STAGE/usr/lib/aio-debian-gui-2/software_manager/admin.py" \
+    "$STAGE/DEBIAN/postinst" "$STAGE/DEBIAN/prerm" "$STAGE/usr/bin/aio-debian-gui-2" \
+          "$STAGE/usr/lib/aio-debian-gui-2/"{aio-debian-gui-2-helper,aio-apt-sources-backup,aio-grub-settings,aio-clock-enable}
 
 # Fecha fija = fecha del último commit (o la actual si no hay git)
 find "$STAGE" -exec touch -h -d "@${SOURCE_DATE_EPOCH}" {} +

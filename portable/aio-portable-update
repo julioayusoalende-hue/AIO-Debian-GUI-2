@@ -11,16 +11,16 @@ import subprocess
 import sys
 import tempfile
 
-ROOT = Path('/usr/lib/aio-debian-gui')
-STATE = Path('/var/lib/aio-debian-gui/portable-version')
-KEY = Path('/usr/share/keyrings/aio-debian-gui-portable.gpg')
+ROOT = Path('/usr/lib/aio-debian-gui-2')
+STATE = Path('/var/lib/aio-debian-gui-2/portable-version')
+KEY = Path('/usr/share/keyrings/aio-debian-gui-2-portable.gpg')
 FILES = {
     '__init__.py': str(ROOT / 'aio_core/__init__.py'),
     'scheduler.py': str(ROOT / 'aio_core/scheduler.py'),
     'preflight.py': str(ROOT / 'aio_core/preflight.py'),
-    'aio-debian-gui-helper': str(ROOT / 'aio-debian-gui-helper'),
-    'es.aiodebian.gui.policy': '/usr/share/polkit-1/actions/es.aiodebian.gui.policy',
-    'aio-debian-gui-maintenance@.service': '/usr/lib/systemd/system/aio-debian-gui-maintenance@.service',
+    'aio-debian-gui-2-helper': str(ROOT / 'aio-debian-gui-2-helper'),
+    'es.aiodebian.gui2.policy': '/usr/share/polkit-1/actions/es.aiodebian.gui2.policy',
+    'aio-debian-gui-2-maintenance@.service': '/usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service',
 }
 LIMIT = 4 * 1024 * 1024
 
@@ -88,7 +88,7 @@ def apply(envelope):
     changes = []
     for name, filename in FILES.items():
         path = Path(filename)
-        mode = 0o755 if name == 'aio-debian-gui-helper' else 0o644
+        mode = 0o755 if name == 'aio-debian-gui-2-helper' else 0o644
         try:
             info = os.lstat(path)
         except FileNotFoundError:
@@ -137,7 +137,7 @@ def main():
         raise PermissionError('Root required')
     handles = []
     try:
-        directory = Path('/run/aio-debian-gui')
+        directory = Path('/run/aio-debian-gui-2')
         directory.mkdir(mode=0o755, exist_ok=True)
         info = directory.lstat()
         if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:

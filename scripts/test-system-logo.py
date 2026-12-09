@@ -4,14 +4,14 @@ import ast
 from pathlib import Path
 from xml.etree import ElementTree
 
-root = Path("package/usr/share/aio-debian-gui")
+root = Path("package/usr/share/aio-debian-gui-2")
 debian = root / "debian-openlogo.png"
 ubuntu = root / "ubuntu-logo.svg"
 ayusos = Path("ayusos-control-center/package/usr/share/ayusos-control-center/ayusos-logo.png")
 assert debian.is_file() and ubuntu.is_file()
 assert ayusos.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
 assert ElementTree.parse(ubuntu).getroot().tag.endswith("svg")
-source = Path("package/usr/bin/aio-debian-gui")
+source = Path("package/usr/bin/aio-debian-gui-2")
 tree = ast.parse(source.read_text(encoding="utf-8"))
 fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "logo_distribucion")
 env = {"DEBIAN_LOGO": str(debian), "UBUNTU_LOGO": str(ubuntu)}

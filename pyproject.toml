@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "aio-debian-gui"
+name = "aio-debian-gui-2"
 version = "1.6.0"
 description = "Mantenimiento, diagnóstico y copias de configuración para Debian y Ubuntu LTS, desde una interfaz gráfica GTK"
 readme = "README.md"
@@ -110,8 +110,8 @@ filterwarnings = [
 
 [tool.coverage.run]
 source = [
-    "package/usr/lib/aio-debian-gui/aio_core",
-    "ayusos-control-center/package/usr/lib/aio-debian-gui/extensions/ayusos",
+    "package/usr/lib/aio-debian-gui-2/aio_core",
+    "ayusos-control-center/package/usr/lib/aio-debian-gui-2/extensions/ayusos",
 ]
 omit = [
     "tests/*",

@@ -5,7 +5,7 @@ import runpy
 import sys
 from unittest.mock import Mock
 
-sys.path.insert(0, os.path.abspath("package/usr/lib/aio-debian-gui"))
+sys.path.insert(0, os.path.abspath("package/usr/lib/aio-debian-gui-2"))
 from aio_core.gtk_appearance import GLib, Gtk, MonitorTemaSistema
 
 monitor = MonitorTemaSistema.__new__(MonitorTemaSistema)
@@ -51,7 +51,7 @@ print("✔ tema GTK: portal, respaldos, cambios de sistema y modo manual")
 # Renderizar la página y una tarjeta con los mismos selectores de la app.
 # El color de los fondos debe cambiar a la vez que el texto.
 if Gtk.init_check([])[0]:
-    app = runpy.run_path("package/usr/bin/aio-debian-gui", run_name="aio_theme_test")
+    app = runpy.run_path("package/usr/bin/aio-debian-gui-2", run_name="aio_theme_test")
     provider = Gtk.CssProvider()
     provider.load_from_data(app["ESTILO_APLICACION"].encode())
     window = Gtk.OffscreenWindow()

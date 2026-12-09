@@ -15,7 +15,7 @@ if not Gtk.init_check([])[0]:
     print("Sin pantalla: prueba GTK del acceso de mantenimiento omitida (usar xvfb-run).")
     sys.exit(0)
 
-source = Path(__file__).resolve().parents[1] / "package/usr/bin/aio-debian-gui"
+source = Path(__file__).resolve().parents[1] / "package/usr/bin/aio-debian-gui-2"
 tree = ast.parse(source.read_text())
 pasos = ast.literal_eval(next(node.value for node in tree.body if isinstance(node, ast.Assign)
                               and any(isinstance(target, ast.Name) and target.id == "PASOS" for target in node.targets)))

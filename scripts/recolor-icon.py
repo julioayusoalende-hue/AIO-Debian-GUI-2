@@ -20,7 +20,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 ORIGEN = RAIZ / "assets" / "icon-original-512.png"
 DESTINO = RAIZ / "package" / "usr/share/icons/hicolor"
 TAMANOS = (48, 64, 128, 256, 512)
-NOMBRE = "aio-debian-gui.png"
+NOMBRE = "aio-debian-gui-2.png"
 
 
 def recolorear(img, tono):
@@ -64,7 +64,7 @@ def main():
     tono = args.tono if args.tono is not None else (205 if args.testing else 145)
     base = recolorear(Image.open(ORIGEN), tono)
     destino = RAIZ / "assets" / "testing-icons" if args.testing else DESTINO
-    nombre = "aio-debian-gui-testing.png" if args.testing else NOMBRE
+    nombre = "aio-debian-gui-2-testing.png" if args.testing else NOMBRE
     for t in TAMANOS:
         ruta = destino / f"{t}x{t}" / "apps" / nombre
         ruta.parent.mkdir(parents=True, exist_ok=True)

@@ -10,12 +10,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-helper_path = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui/aio-grub-settings"
+helper_path = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui-2/aio-grub-settings"
 loader = importlib.machinery.SourceFileLoader("grub_settings", str(helper_path))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 grub = importlib.util.module_from_spec(spec)
 loader.exec_module(grub)
-probe_path = helper_path.parents[3] / "etc/grub.d/31_aio_ayusos"
+probe_path = helper_path.parents[3] / "etc/grub.d/31_aio_ayusos_2"
 loader = importlib.machinery.SourceFileLoader("ayusos_grub_probe", str(probe_path))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 ayusos_probe = importlib.util.module_from_spec(spec)

@@ -1,5 +1,28 @@
 # Cambios
 
+## 2.0.0 — AiO Debian GUI 2 (fork de pruebas, basado en 1.6.19)
+
+Fork separado para probar mejoras sin tocar la app original 1.6.19.
+Paquete `aio-debian-gui-2`, binario `aio-debian-gui-2`, config en
+`~/.config/aio-debian-gui-2`, Polkit `es.aiodebian.gui2.*`, servicio
+`aio-debian-gui-2-maintenance@.service`. Co-instalable con la original.
+
+- Actualización AppImage: exige `SHA256SUMS` y `SHA256SUMS.sig`, verificados
+  con `gpgv` contra el llavero del proyecto. Sin firma válida, aborta.
+  El workflow `release-checksums.yml` genera `SHA256SUMS` con .deb y
+  AppImage y lo firma (secretos `GPG_PRIVATE_KEY` / `GPG_KEY_ID`).
+- Polkit: la acción del reloj (`es.aiodebian.gui2.reloj`) ya no permite
+  `allow_active=yes`; ahora exige `auth_admin`.
+- Ghostty: ya no se abre la descarga directa de la AppImage como si
+  estuviera verificada; se abre la página de releases y se avisa de
+  comprobar el `.sha256` publicado antes de ejecutarla.
+- La autoactualización apunta al repo del fork
+  `julioayusoalende-hue/AIO-Debian-GUI-2`, que aún no existe en GitHub:
+  hasta que se cree, devuelve "unknown" y no actualiza desde el original.
+- Pendiente en este fork: `ayusos_update.py` (extensión AyusOS, en
+  `ayusos-control-center/`, sin tocar en este fork) y la sesión
+  Secret Service en texto plano en `browser_secrets.py`.
+
 ## 1.6.19
 
 - La detección de Flathub comprueba tanto la instalación del sistema como la del usuario; si Flatpak y Flathub ya están disponibles, no ofrece volver a instalarlos.

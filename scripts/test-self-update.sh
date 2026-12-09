@@ -2,7 +2,7 @@
 # Actualización estable de AiO: simulación, versión aprobada y sin eliminaciones.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
@@ -11,16 +11,16 @@ INSTALLED='1:1.4.4'
 CANDIDATE='1:1.4.5'
 MADISON=$'1:1.4.5\n1:1.4.6'
 AUDIT=''
-SIMULATION='Inst aio-debian-gui [1.4.4] (1.4.5 Debian:stable)'
+SIMULATION='Inst aio-debian-gui-2 [1.4.4] (1.4.5 Debian:stable)'
 APT_STATUS=0
 
 reset() {
     : > "$CALLS"
     AUDIT=''
-    SIMULATION='Inst aio-debian-gui [1.4.4] (1.4.5 Debian:stable)'
+    SIMULATION='Inst aio-debian-gui-2 [1.4.4] (1.4.5 Debian:stable)'
     APT_STATUS=0
 }
-paquete_instalado() { [ "$1" = aio-debian-gui ] || [ -n "${CENTRO:-}" ]; }
+paquete_instalado() { [ "$1" = aio-debian-gui-2 ] || [ -n "${CENTRO:-}" ]; }
 asegurar_listas() { echo update >> "$CALLS"; return 0; }
 dpkg-query() {
     if [ "${*: -1}" = ayusos-control-center ]; then
@@ -42,7 +42,7 @@ apt-cache() {
         policy) printf '  Candidate: %s\n' "$CANDIDATE" ;;
         madison)
             while IFS= read -r version; do
-                printf ' aio-debian-gui | %s | https://example.invalid stable/main amd64 Packages\n' "$version"
+                printf ' aio-debian-gui-2 | %s | https://example.invalid stable/main amd64 Packages\n' "$version"
             done <<< "$MADISON"
             ;;
         *) return 99 ;;
@@ -60,7 +60,7 @@ apt-get() {
 reset
 output=$(actualizar_aiodebian_estable comprobar)
 [ "$output" = '##UPDATE:1.4.4:1.4.5' ]
-grep -Fxq -- '-s --only-upgrade --no-remove install aio-debian-gui=1:1.4.5' "$CALLS"
+grep -Fxq -- '-s --only-upgrade --no-remove install aio-debian-gui-2=1:1.4.5' "$CALLS"
 
 CANDIDATE='1:1.4.4'
 reset
@@ -80,14 +80,14 @@ fi
 
 reset
 actualizar_aiodebian_estable instalar 1.4.5 >/dev/null
-grep -Fq -- '--only-upgrade --no-remove install aio-debian-gui=1:1.4.5' "$CALLS"
+grep -Fq -- '--only-upgrade --no-remove install aio-debian-gui-2=1:1.4.5' "$CALLS"
 
 # Aunque aparezca una versión nueva, se instala exactamente la aprobada.
 CANDIDATE='1:1.4.6'
 reset
 actualizar_aiodebian_estable instalar 1.4.5 >/dev/null
-grep -Fq -- '--only-upgrade --no-remove install aio-debian-gui=1:1.4.5' "$CALLS"
-! grep -Fq 'aio-debian-gui=1:1.4.6' "$CALLS"
+grep -Fq -- '--only-upgrade --no-remove install aio-debian-gui-2=1:1.4.5' "$CALLS"
+! grep -Fq 'aio-debian-gui-2=1:1.4.6' "$CALLS"
 
 # Una versión retirada o ambigua no se instala.
 MADISON='1:1.4.6'
@@ -134,8 +134,8 @@ reset
 output=$(actualizar_aiodebian_estable comprobar)
 [[ "$output" == *"##AYUSOS-UPDATE:1.4.4:1.4.5"* ]]
 actualizar_aiodebian_estable instalar 1.4.5 >/dev/null
-grep -Fxq -- '-s --only-upgrade --no-remove install aio-debian-gui=1:1.4.5 ayusos-control-center=1.4.5' "$CALLS"
-grep -Fq -- '--only-upgrade --no-remove install aio-debian-gui=1:1.4.5 ayusos-control-center=1.4.5' "$CALLS"
+grep -Fxq -- '-s --only-upgrade --no-remove install aio-debian-gui-2=1:1.4.5 ayusos-control-center=1.4.5' "$CALLS"
+grep -Fq -- '--only-upgrade --no-remove install aio-debian-gui-2=1:1.4.5 ayusos-control-center=1.4.5' "$CALLS"
 
 CENTRO=1.4.6
 reset

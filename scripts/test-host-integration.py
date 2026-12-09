@@ -16,7 +16,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-module = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui/aio_core/host_integration.py"
+module = Path(__file__).resolve().parents[1] / "package/usr/lib/aio-debian-gui-2/aio_core/host_integration.py"
 spec = importlib.util.spec_from_file_location("host_integration", module)
 integration = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(integration)
@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as tmp:
         '"/run/user/"', repr(str(root) + "/"))
     subprocess.run([sys.executable, "-I", "-c", request_program, "2.10.8"],
                    capture_output=True, check=True)
-    request = runtime / "aio-debian-gui-host-version"
+    request = runtime / "aio-debian-gui-2-host-version"
     assert request.read_text() == "2.10.8\n"
     assert stat.S_IMODE(request.stat().st_mode) == 0o600
     result = subprocess.run([sys.executable, "-I", "-c", request_program, "../../bad"],
@@ -67,7 +67,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert query[3] == "/usr/bin/dpkg-query"
         assert command[:2] == ["flatpak-spawn", "--host"]
         assert command[2:] == ["/usr/bin/python3", "-I", "-c", integration._REQUEST_PROGRAM, "2.10.8"]
-    missing = SimpleNamespace(returncode=1, stdout="", stderr="dpkg-query: no packages found matching aio-debian-gui-host")
+    missing = SimpleNamespace(returncode=1, stdout="", stderr="dpkg-query: no packages found matching aio-debian-gui-2-host")
     with mock.patch.object(subprocess, "run", return_value=missing) as spawned:
         for formato in ("appimage", "flatpak"):
             assert not integration._request_legacy_host_update(formato, "2.10.8")
@@ -105,8 +105,8 @@ with tempfile.TemporaryDirectory() as tmp:
     (bin_dir / "app image").write_text("""#!/bin/sh
 set -e
 [ "$1" = --appimage-extract ]
-mkdir -p squashfs-root/usr/lib/aio-debian-gui/aio_core squashfs-root/usr/lib/systemd/system squashfs-root/usr/share/polkit-1/actions
-for f in usr/lib/aio-debian-gui/aio-debian-gui-helper usr/lib/aio-debian-gui/aio_core/__init__.py usr/lib/aio-debian-gui/aio_core/scheduler.py usr/lib/aio-debian-gui/aio_core/preflight.py usr/lib/systemd/system/aio-debian-gui-maintenance@.service usr/share/polkit-1/actions/es.aiodebian.gui.policy; do
+mkdir -p squashfs-root/usr/lib/aio-debian-gui-2/aio_core squashfs-root/usr/lib/systemd/system squashfs-root/usr/share/polkit-1/actions
+for f in usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper usr/lib/aio-debian-gui-2/aio_core/__init__.py usr/lib/aio-debian-gui-2/aio_core/scheduler.py usr/lib/aio-debian-gui-2/aio_core/preflight.py usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service usr/share/polkit-1/actions/es.aiodebian.gui2.policy; do
   echo contenido > "squashfs-root/$f"
 done
 """)
@@ -124,7 +124,7 @@ esac
     (bin_dir / "sudo").write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n')
     for path in bin_dir.iterdir():
         path.chmod(0o755)
-    files = ("aio-debian-gui-helper", "es.aiodebian.gui.policy", "aio-debian-gui-maintenance@.service",
+    files = ("aio-debian-gui-2-helper", "es.aiodebian.gui2.policy", "aio-debian-gui-2-maintenance@.service",
              "__init__.py", "scheduler.py", "preflight.py")
     for name in files:
         (root / name).write_text("contenido\n")
@@ -152,13 +152,13 @@ esac
     assert len(calls) == 7 and calls[-1] == "systemctl daemon-reload"
 
     appdir = root / "mount"
-    core = appdir / "usr/lib/aio-debian-gui/aio_core"
+    core = appdir / "usr/lib/aio-debian-gui-2/aio_core"
     core.mkdir(parents=True)
     paths = {
         **{name: core / name for name in integration._NAMES[:3]},
-        "aio-debian-gui-helper": appdir / "usr/lib/aio-debian-gui/aio-debian-gui-helper",
-        "es.aiodebian.gui.policy": appdir / "usr/share/polkit-1/actions/es.aiodebian.gui.policy",
-        "aio-debian-gui-maintenance@.service": appdir / "usr/lib/systemd/system/aio-debian-gui-maintenance@.service",
+        "aio-debian-gui-2-helper": appdir / "usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper",
+        "es.aiodebian.gui2.policy": appdir / "usr/share/polkit-1/actions/es.aiodebian.gui2.policy",
+        "aio-debian-gui-2-maintenance@.service": appdir / "usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service",
     }
     for name, path in paths.items():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -199,8 +199,8 @@ esac
                 raise AssertionError(("Ruta aceptada", invalid))
 
     flatpak = root / "flatpak"
-    flat_core = flatpak / "lib/aio-debian-gui/aio_core"
-    flat_shared = flatpak / "share/aio-debian-gui/host-integration"
+    flat_core = flatpak / "lib/aio-debian-gui-2/aio_core"
+    flat_shared = flatpak / "share/aio-debian-gui-2/host-integration"
     flat_core.mkdir(parents=True)
     flat_shared.mkdir(parents=True)
     for name in integration._NAMES:
@@ -262,17 +262,17 @@ esac
             (sandbox / path).parent.mkdir(parents=True, exist_ok=True)
             (sandbox / path).touch()
         if mode != "missing-lock":
-            lock_path = sandbox / "run/aio-debian-gui/maintenance.lock"
+            lock_path = sandbox / "run/aio-debian-gui-2/maintenance.lock"
             lock_path.parent.mkdir(parents=True)
             lock_path.touch(mode=0o600)
         code = integration._ROOT_PROGRAM.rsplit("\ntry:\n    main()", 1)[0]
         code = code.replace('os.open("/", os.O_RDONLY | os.O_DIRECTORY | NOFOLLOW)',
                             f'os.open({str(sandbox)!r}, os.O_RDONLY | os.O_DIRECTORY | NOFOLLOW)')
-        code = code.replace('("/etc/aio-debian-gui", "/var/lib/aio-debian-gui")',
-                            repr((str(sandbox / "etc/aio-debian-gui"), str(sandbox / "var/lib/aio-debian-gui"))))
-        for path in ("/var/lib/dpkg/lock-frontend", "/var/lib/dpkg/lock", "/run/aio-debian-gui/maintenance.lock"):
+        code = code.replace('("/etc/aio-debian-gui-2", "/var/lib/aio-debian-gui-2")',
+                            repr((str(sandbox / "etc/aio-debian-gui-2"), str(sandbox / "var/lib/aio-debian-gui-2"))))
+        for path in ("/var/lib/dpkg/lock-frontend", "/var/lib/dpkg/lock", "/run/aio-debian-gui-2/maintenance.lock"):
             code = code.replace('lock_file("' + path + '"', "lock_file(" + repr(str(sandbox) + path))
-        code = code.replace('dir="/run/aio-debian-gui"', 'dir=' + repr(str(sandbox / "run/aio-debian-gui")))
+        code = code.replace('dir="/run/aio-debian-gui-2"', 'dir=' + repr(str(sandbox / "run/aio-debian-gui-2")))
         namespace = {}
         exec(compile(code, "<fixed-root-program-test>", "exec"), namespace)
         commands = []
@@ -295,11 +295,11 @@ esac
             scheduler_data = scheduler_file.read_bytes()
             scheduler = {"__name__": "_test_scheduler"}
             exec(compile(scheduler_data, str(scheduler_file), "exec"), scheduler)
-            config_file = sandbox / "etc/aio-debian-gui/schedules/1000.json"
+            config_file = sandbox / "etc/aio-debian-gui-2/schedules/1000.json"
             config_file.parent.mkdir(parents=True)
             original = json.dumps(config)
             config_file.write_text(original)
-            state_file = sandbox / "var/lib/aio-debian-gui/schedules/1000.json"
+            state_file = sandbox / "var/lib/aio-debian-gui-2/schedules/1000.json"
             state_file.parent.mkdir(parents=True)
             state_file.write_text('{"status": "success"}')
             timer_name = scheduler["timer_name"](1000)
@@ -317,13 +317,13 @@ esac
                 link = timer.parent / "timers.target.wants" / timer_name
                 link.parent.mkdir()
                 link.symlink_to("../" + timer_name)
-                updater = sandbox / "usr/lib/aio-debian-gui/aio-portable-update"
+                updater = sandbox / "usr/lib/aio-debian-gui-2/aio-portable-update"
                 updater.parent.mkdir(parents=True)
                 updater.write_text("previous updater")
                 update_timer = sandbox / "usr/lib/systemd/system/aio-portable-update.timer"
                 update_timer.parent.mkdir(parents=True)
                 update_timer.write_text("previous timer")
-                update_timer.with_name("aio-debian-gui-maintenance@.service").write_text("previous service")
+                update_timer.with_name("aio-debian-gui-2-maintenance@.service").write_text("previous service")
 
         def fake_command(args):
             commands.append(args)
@@ -331,7 +331,7 @@ esac
                 if mode == "dpkg-error":
                     return SimpleNamespace(returncode=2, stdout="", stderr="database unavailable")
                 if args[1] == "-W":
-                    text = "aio-debian-gui\tinstalled\n" if mode == "deb" else "other\tinstalled\n"
+                    text = "aio-debian-gui-2\tinstalled\n" if mode == "deb" else "other\tinstalled\n"
                     return SimpleNamespace(returncode=0, stdout=text, stderr="")
                 if mode == "owned":
                     return SimpleNamespace(returncode=0, stdout="other: " + args[-1], stderr="")
@@ -347,7 +347,7 @@ esac
                 status = "enabled" if repair else "disabled"
                 units = f"{timer_name} {status} enabled\n"
                 if repair:
-                    units += "aio-debian-gui-maintenance@.service static -\n"
+                    units += "aio-debian-gui-2-maintenance@.service static -\n"
                 return SimpleNamespace(returncode=0, stdout=units, stderr="")
             if mode == "recover-activation-error" and args[1:] == ["enable", "--now", timer_name]:
                 return SimpleNamespace(returncode=1, stdout="", stderr="activation failed")
@@ -357,19 +357,19 @@ esac
                                                          "recover-failed-service", "recover-running-service"):
                     state = {"recover-failed-service": "failed failed",
                              "recover-running-service": "active running"}.get(mode, "inactive dead")
-                    units += f"aio-debian-gui-maintenance@1000.service loaded {state} AiO\n"
+                    units += f"aio-debian-gui-2-maintenance@1000.service loaded {state} AiO\n"
                 return SimpleNamespace(returncode=0, stdout=units, stderr="")
             if mode == "unit" and args[1] == "list-units":
-                return SimpleNamespace(returncode=0, stdout="aio-debian-gui-maintenance-1000.timer loaded active", stderr="")
+                return SimpleNamespace(returncode=0, stdout="aio-debian-gui-2-maintenance-1000.timer loaded active", stderr="")
             if mode == "foreign-timer" and "--type=timer" in args:
                 return SimpleNamespace(returncode=0, stdout="custom.timer loaded active waiting", stderr="")
             if mode == "foreign-timer" and args[1] == "show":
-                return SimpleNamespace(returncode=0, stdout="Id=custom.timer\nTriggers=aio-debian-gui-maintenance@1000.service\n", stderr="")
+                return SimpleNamespace(returncode=0, stdout="Id=custom.timer\nTriggers=aio-debian-gui-2-maintenance@1000.service\n", stderr="")
             if mode == "reload-error" and args[1] == "daemon-reload" and sum(
                     cmd[1] == "daemon-reload" for cmd in commands if cmd[0].endswith("systemctl")) == 1:
                 return SimpleNamespace(returncode=1, stdout="", stderr="reload failed")
             if args[1] == "daemon-reload":
-                assert not (sandbox / "usr/lib/aio-debian-gui/aio-debian-gui-helper").exists()
+                assert not (sandbox / "usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper").exists()
             return SimpleNamespace(returncode=0, stdout="", stderr="")
 
         namespace["command"] = fake_command
@@ -382,30 +382,30 @@ esac
                 return real_open(path, access, *args, **kwargs)
             namespace["open"] = corrupt_stage
         if mode == "existing":
-            destination = sandbox / "usr/lib/aio-debian-gui/aio_core/scheduler.py"
+            destination = sandbox / "usr/lib/aio-debian-gui-2/aio_core/scheduler.py"
             destination.parent.mkdir(parents=True)
             destination.write_text("preexisting")
         if mode == "symlink":
-            destination = sandbox / "usr/lib/aio-debian-gui/aio_core/scheduler.py"
+            destination = sandbox / "usr/lib/aio-debian-gui-2/aio_core/scheduler.py"
             destination.parent.mkdir(parents=True)
             destination.symlink_to(sandbox / "missing")
         if mode == "residual":
-            (sandbox / "etc/aio-debian-gui").mkdir(parents=True)
+            (sandbox / "etc/aio-debian-gui-2").mkdir(parents=True)
         if mode == "timer-file":
-            timer = sandbox / "etc/systemd/system/timers.target.wants/aio-debian-gui-maintenance-1000.timer"
+            timer = sandbox / "etc/systemd/system/timers.target.wants/aio-debian-gui-2-maintenance-1000.timer"
             timer.parent.mkdir(parents=True)
             timer.symlink_to(sandbox / "missing-timer")
         if mode == "unsafe":
-            unsafe = sandbox / "usr/lib/aio-debian-gui"
+            unsafe = sandbox / "usr/lib/aio-debian-gui-2"
             unsafe.mkdir(parents=True)
             unsafe.chmod(0o777)
         if mode == "parent-symlink":
-            parent = sandbox / "usr/lib/aio-debian-gui"
+            parent = sandbox / "usr/lib/aio-debian-gui-2"
             parent.parent.mkdir(parents=True)
             parent.symlink_to(sandbox / "outside", target_is_directory=True)
         held = None
         if mode == "maintenance":
-            lock = sandbox / "run/aio-debian-gui/maintenance.lock"
+            lock = sandbox / "run/aio-debian-gui-2/maintenance.lock"
             held = lock.open("w")
             fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
         payload = json.loads(json.dumps(resources))
@@ -451,7 +451,7 @@ esac
         targets = [sandbox / path.lstrip("/") for _, path, _ in namespace["RESOURCES"]]
         if success:
             assert all(p.is_file() for p in targets)
-            assert [name for _, name in namespace["created"]][-1] == "aio-debian-gui-helper"
+            assert [name for _, name in namespace["created"]][-1] == "aio-debian-gui-2-helper"
             assert stat.S_IMODE(targets[-1].stat().st_mode) == 0o755
             assert all(path.read_bytes() == base64.b64decode(payload[name]["data"])
                        for (name, _, _), path in zip(namespace["RESOURCES"], targets))
@@ -465,10 +465,10 @@ esac
             assert not any(p.exists() for p in targets)
         else:
             assert not any(p.exists() for p in targets), mode
-        if (sandbox / "run/aio-debian-gui").exists():
-            assert sorted(p.name for p in (sandbox / "run/aio-debian-gui").iterdir()) == ["maintenance.lock"]
+        if (sandbox / "run/aio-debian-gui-2").exists():
+            assert sorted(p.name for p in (sandbox / "run/aio-debian-gui-2").iterdir()) == ["maintenance.lock"]
         if mode in ("reload-error", "link-error"):
-            assert not (sandbox / "usr/lib/aio-debian-gui").exists()
+            assert not (sandbox / "usr/lib/aio-debian-gui-2").exists()
         if mode in ("deb", "owned", "dpkg-error", "unit", "foreign-timer", "residual", "timer-file",
                     "existing", "symlink", "parent-symlink", "hash", "stage-hash", "unsafe",
                     "maintenance"):
@@ -496,18 +496,18 @@ esac
     def package_test(mode):
         """Ejecuta el instalador del paquete host contra rutas temporales y órdenes simuladas."""
         sandbox = root / ("package-" + mode)
-        (sandbox / "etc/aio-debian-gui/schedules").mkdir(parents=True)
+        (sandbox / "etc/aio-debian-gui-2/schedules").mkdir(parents=True)
         (sandbox / "etc/systemd/system").mkdir(parents=True)
         (sandbox / "run/systemd/system").mkdir(parents=True)
-        (sandbox / "etc/aio-debian-gui/schedules/1000.json").write_text('{"enabled": true}')
-        (sandbox / "etc/systemd/system/aio-debian-gui-maintenance-1000.timer").touch()
+        (sandbox / "etc/aio-debian-gui-2/schedules/1000.json").write_text('{"enabled": true}')
+        (sandbox / "etc/systemd/system/aio-debian-gui-2-maintenance-1000.timer").touch()
         conflict = sandbox / "conflict.txt"
         if mode == "conflict":
             conflict.write_text("ajeno")
         code = integration._PACKAGE_PROGRAM.rsplit("\nmain()", 1)[0]
-        for path in ("/etc/aio-debian-gui", "/etc/systemd/system", "/run/systemd/system"):
+        for path in ("/etc/aio-debian-gui-2", "/etc/systemd/system", "/run/systemd/system"):
             code = code.replace('"' + path + '"', repr(str(sandbox) + path))
-        code = code.replace('RUN = "/run/aio-debian-gui"', "RUN = " + repr(str(sandbox / "run/aio-debian-gui")))
+        code = code.replace('RUN = "/run/aio-debian-gui-2"', "RUN = " + repr(str(sandbox / "run/aio-debian-gui-2")))
         namespace = {}
         exec(compile(code, "<package-program-test>", "exec"), namespace)
         commands = []
@@ -519,15 +519,15 @@ esac
                 return SimpleNamespace(returncode=0, stdout=out, stderr="")
             if args[0].endswith("dpkg-query") and args[1] == "-W":
                 name = args[-1]
-                value = "installed" if mode == "deb" and name == "aio-debian-gui" else \
-                    state["host"] if name == "aio-debian-gui-host" else "not-installed"
+                value = "installed" if mode == "deb" and name == "aio-debian-gui-2" else \
+                    state["host"] if name == "aio-debian-gui-2-host" else "not-installed"
                 return SimpleNamespace(returncode=0 if value != "not-installed" else 1, stdout=value, stderr="")
             if args[0].endswith("dpkg-query"):
                 return SimpleNamespace(returncode=1, stdout="", stderr="dpkg-query: no path found matching pattern " + args[-1])
             if args[0].endswith("apt-cache"):
-                return ok("aio-debian-gui-host:\n  Candidate: 9.9.9\n" if mode == "foreign" else "")
+                return ok("aio-debian-gui-2-host:\n  Candidate: 9.9.9\n" if mode == "foreign" else "")
             if args[0].endswith("dpkg-deb") and args[1] == "-f":
-                return ok("Package: aio-debian-gui-host\nVersion: 2.10.8\nConflicts: aio-debian-gui\n")
+                return ok("Package: aio-debian-gui-2-host\nVersion: 2.10.8\nConflicts: aio-debian-gui-2\n")
             if args[0].endswith("dpkg-deb"):
                 return ok("-rw-r--r-- root/root 1 2026-01-01 00:00 ." + str(conflict) + "\n"
                           if mode == "conflict" else "-rw-r--r-- root/root 1 2026-01-01 00:00 ./usr/new\n")
@@ -556,11 +556,11 @@ esac
         installed = any(c[1:2] == ["--force-confold"] for c in commands)
         if mode == "ok":
             assert outcome is None and installed
-            assert (sandbox / "etc/aio-debian-gui/host-users").read_text() == "1000\n"
-            assert ["/usr/bin/systemctl", "enable", "--now", "aio-debian-gui-maintenance-1000.timer", ] in commands
+            assert (sandbox / "etc/aio-debian-gui-2/host-users").read_text() == "1000\n"
+            assert ["/usr/bin/systemctl", "enable", "--now", "aio-debian-gui-2-maintenance-1000.timer", ] in commands
         else:
             assert outcome == (75 if mode == "offline" else 1) and not installed, (mode, outcome)
-            assert not (sandbox / "etc/aio-debian-gui/host-users").exists()
+            assert not (sandbox / "etc/aio-debian-gui-2/host-users").exists()
 
     for mode in ("ok", "deb", "foreign", "offline", "conflict"):
         package_test(mode)

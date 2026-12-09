@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <vendor>AiO Debian GUI 2</vendor>
+  <vendor_url>https://julioayusoalende-hue.github.io/AIO-Debian-GUI-2</vendor_url>
+  <icon_name>aio-debian-gui-2</icon_name>
+
+  <action id="es.aiodebian.gui2.mantenimiento">
+    <description>Ejecutar el mantenimiento del sistema con AiO Debian GUI 2</description>
+    <message>Se necesita autenticación para ejecutar el mantenimiento del sistema (apt, Flatpak, repositorios)</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
+  <action id="es.aiodebian.gui2.reloj">
+    <description>Activar la sincronización horaria de red</description>
+    <message>Activar el servicio de sincronización horaria de red</message>
+    <defaults>
+      <!-- Fork 2: antes allow_active=yes permitía cambiar el reloj a
+           cualquier usuario local activo sin contraseña. Ahora exige admin. -->
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/aio-debian-gui-2/aio-clock-enable</annotate>
+  </action>
+  <action id="es.aiodebian.gui2.repositorios">
+    <description>Copiar o restaurar los repositorios APT</description>
+    <message>Se necesita autenticación para copiar o restaurar los repositorios APT</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/aio-debian-gui-2/aio-apt-sources-backup</annotate>
+  </action>
+  <action id="es.aiodebian.gui2.grub">
+    <description>Configurar el arranque de GRUB</description>
+    <message>Se necesita autenticación para gestionar el arranque de GRUB</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/aio-debian-gui-2/aio-grub-settings</annotate>
+  </action>
+</policyconfig>

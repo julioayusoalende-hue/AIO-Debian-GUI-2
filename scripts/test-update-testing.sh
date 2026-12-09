@@ -1,10 +1,10 @@
 #!/bin/bash
 # Simula la selección y la instalación sin contactar repositorios ni modificar APT.
 set -eo pipefail
-source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 version_instalada_mock=1:1.1.0
 publicada=1:1.1.1~testing.32.2
-paquete_instalado() { [ "$1" = aio-debian-gui ] || [ -n "${centro_mock:-}" ]; }
+paquete_instalado() { [ "$1" = aio-debian-gui-2 ] || [ -n "${centro_mock:-}" ]; }
 dpkg-query() {
     if [ "${*: -1}" = ayusos-control-center ]; then
         printf '%s\n' "$centro_mock"
@@ -31,7 +31,7 @@ apt-cache() {
         fi
         return
     fi
-    printf 'aio-debian-gui | %s | Testing\n' "$publicada"
+    printf 'aio-debian-gui-2 | %s | Testing\n' "$publicada"
 }
 dpkg-deb() {
     local paquete
@@ -48,14 +48,14 @@ apt-get() {
             [[ " $* " == *' APT::Update::Error-Mode=any '* ]]
             ;;
         *' download '*)
-            [[ " $* " == *" aio-debian-gui=$publicada "* ]] || return 1
-            touch "./aio-debian-gui_all.deb"
+            [[ " $* " == *" aio-debian-gui-2=$publicada "* ]] || return 1
+            touch "./aio-debian-gui-2_all.deb"
             if [[ " $* " == *" ayusos-control-center=${publicada#*:} "* ]]; then
                 touch "./ayusos-control-center_all.deb"
             fi
             ;;
         *' install '*)
-            [[ " $* " == *' --only-upgrade --no-remove install '*/verified/aio-debian-gui_all.deb' '* ]] || return 1
+            [[ " $* " == *' --only-upgrade --no-remove install '*/verified/aio-debian-gui-2_all.deb' '* ]] || return 1
             if [ -n "${centro_mock:-}" ]; then
                 [[ "${*: -1}" == */verified/ayusos-control-center_all.deb ]] || return 1
             fi

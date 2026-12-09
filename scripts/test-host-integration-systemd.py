@@ -15,24 +15,24 @@ if os.environ.get("GITHUB_ACTIONS") != "true" or Path("/proc/1/comm").read_text(
     raise SystemExit("Esta prueba solo puede ejecutarse en una VM de GitHub Actions con systemd.")
 
 root = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui"))
+sys.path.insert(0, str(root / "package/usr/lib/aio-debian-gui-2"))
 from aio_core import host_integration, scheduler
 
 files = {
-    "__init__.py": "package/usr/lib/aio-debian-gui/aio_core/__init__.py",
-    "scheduler.py": "package/usr/lib/aio-debian-gui/aio_core/scheduler.py",
-    "preflight.py": "package/usr/lib/aio-debian-gui/aio_core/preflight.py",
-    "aio-debian-gui-helper": "package/usr/lib/aio-debian-gui/aio-debian-gui-helper",
-    "es.aiodebian.gui.policy": "package/usr/share/polkit-1/actions/es.aiodebian.gui.policy",
-    "aio-debian-gui-maintenance@.service": "package/usr/lib/systemd/system/aio-debian-gui-maintenance@.service",
+    "__init__.py": "package/usr/lib/aio-debian-gui-2/aio_core/__init__.py",
+    "scheduler.py": "package/usr/lib/aio-debian-gui-2/aio_core/scheduler.py",
+    "preflight.py": "package/usr/lib/aio-debian-gui-2/aio_core/preflight.py",
+    "aio-debian-gui-2-helper": "package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper",
+    "es.aiodebian.gui2.policy": "package/usr/share/polkit-1/actions/es.aiodebian.gui2.policy",
+    "aio-debian-gui-2-maintenance@.service": "package/usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service",
 }
 destinations = (
-    "/usr/lib/aio-debian-gui/aio_core/__init__.py",
-    "/usr/lib/aio-debian-gui/aio_core/scheduler.py",
-    "/usr/lib/aio-debian-gui/aio_core/preflight.py",
-    "/usr/share/polkit-1/actions/es.aiodebian.gui.policy",
-    "/usr/lib/systemd/system/aio-debian-gui-maintenance@.service",
-    "/usr/lib/aio-debian-gui/aio-debian-gui-helper",
+    "/usr/lib/aio-debian-gui-2/aio_core/__init__.py",
+    "/usr/lib/aio-debian-gui-2/aio_core/scheduler.py",
+    "/usr/lib/aio-debian-gui-2/aio_core/preflight.py",
+    "/usr/share/polkit-1/actions/es.aiodebian.gui2.policy",
+    "/usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service",
+    "/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper",
 )
 if any(Path(path).exists() or Path(path).is_symlink() for path in destinations):
     raise SystemExit("La VM ya contiene archivos de integración; se cancela la prueba.")
@@ -68,8 +68,8 @@ try:
         again = install()
         assert again.returncode and again.stderr.strip(), (again.stdout, again.stderr)
         for path, name in zip(destinations, ("__init__.py", "scheduler.py", "preflight.py",
-                                             "es.aiodebian.gui.policy", "aio-debian-gui-maintenance@.service",
-                                             "aio-debian-gui-helper")):
+                                             "es.aiodebian.gui2.policy", "aio-debian-gui-2-maintenance@.service",
+                                             "aio-debian-gui-2-helper")):
             assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == payload[name]["sha256"], path
     finally:
         subprocess.run(["sudo", "rm", "--", *destinations], check=True)

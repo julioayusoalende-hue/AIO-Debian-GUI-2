@@ -3,7 +3,7 @@
 import ast
 from pathlib import Path
 
-path = Path("package/usr/bin/aio-debian-gui")
+path = Path("package/usr/bin/aio-debian-gui-2")
 tree = ast.parse(path.read_text(encoding="utf-8"))
 required = {}
 for index, node in enumerate(tree.body):

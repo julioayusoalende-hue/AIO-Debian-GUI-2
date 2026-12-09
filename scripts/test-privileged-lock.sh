@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-HELPER=package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+HELPER=package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 
 if ! command -v unshare >/dev/null || ! unshare --user --map-root-user true 2>/dev/null; then
     echo "- namespace de usuario no disponible: se omite la prueba de lock privilegiado"

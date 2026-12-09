@@ -7,7 +7,7 @@ from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from unittest.mock import patch
 
-path = Path("package/usr/lib/aio-debian-gui/aio-apt-sources-backup")
+path = Path("package/usr/lib/aio-debian-gui-2/aio-apt-sources-backup")
 loader = SourceFileLoader("apt_backup", str(path))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 backup = importlib.util.module_from_spec(spec)

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-source package/usr/lib/aio-debian-gui/aio-debian-gui-helper
+source package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper
 rule=$(generar_regla_polkit usuario_prueba)
 [[ "$rule" == *'subject.user === "usuario_prueba"'* ]]
 if generar_regla_polkit 'evil"; return polkit.Result.YES; //' >/dev/null 2>&1; then

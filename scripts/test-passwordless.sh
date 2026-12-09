@@ -2,11 +2,11 @@
 # Seguridad: validación estática + reglas Polkit sin cambios en el anfitrión.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-HELPER="$PWD/package/usr/lib/aio-debian-gui/aio-debian-gui-helper"
-GUI="$PWD/package/usr/bin/aio-debian-gui"
+HELPER="$PWD/package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper"
+GUI="$PWD/package/usr/bin/aio-debian-gui-2"
 RULE=$(bash -c 'source "$1"; generar_regla_polkit "test_user"' _ "$HELPER")
-grep -Fq 'action.id === "es.aiodebian.gui.mantenimiento"' <<< "$RULE"
-grep -Fq 'action.lookup("program") === "/usr/lib/aio-debian-gui/aio-debian-gui-helper"' <<< "$RULE"
+grep -Fq 'action.id === "es.aiodebian.gui2.mantenimiento"' <<< "$RULE"
+grep -Fq 'action.lookup("program") === "/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper"' <<< "$RULE"
 grep -Fq 'subject.user === "test_user"' <<< "$RULE"
 grep -Fq 'subject.local &&' <<< "$RULE"
 grep -Fq 'subject.active)' <<< "$RULE"
@@ -16,17 +16,17 @@ grep -Fq -- '--enable-passwordless)' "$HELPER"
 grep -Fq 'habilitar_sin_contrasena' "$HELPER"
 grep -Fq -- '--disable-passwordless)' "$HELPER"
 grep -Fq 'deshabilitar_sin_contrasena' "$HELPER"
-grep -Fq 'PASSWORDLESS_STATE_DIR=/var/lib/aio-debian-gui/passwordless' "$HELPER"
+grep -Fq 'PASSWORDLESS_STATE_DIR=/var/lib/aio-debian-gui-2/passwordless' "$HELPER"
 grep -Fq 'guardar_marcador_passwordless' "$HELPER"
 grep -Fq -- '--flatpak-user-update' "$HELPER"
 grep -Fq 'flatpak --user update -y' "$HELPER"
 # No desactivar la política por defecto para todos ni borrar opciones guardadas.
-grep -Fq '<allow_active>auth_admin</allow_active>' package/usr/share/polkit-1/actions/es.aiodebian.gui.policy
-! grep -Fq '<allow_active>yes</allow_active>' package/usr/share/polkit-1/actions/es.aiodebian.gui.policy
+grep -Fq '<allow_active>auth_admin</allow_active>' package/usr/share/polkit-1/actions/es.aiodebian.gui2.policy
+! grep -Fq '<allow_active>yes</allow_active>' package/usr/share/polkit-1/actions/es.aiodebian.gui2.policy
 ! grep -Eq 'rm -f.*50-aiodebian-gui' package/DEBIAN/postinst
 grep -Fq 'rm -f /etc/polkit-1/rules.d/50-aiodebian-gui-*.rules' package/DEBIAN/prerm
-grep -Fq 'rm -rf /var/lib/aio-debian-gui/passwordless' package/DEBIAN/prerm
-grep -Fq '/var/lib/aio-debian-gui/passwordless' package/DEBIAN/postinst
+grep -Fq 'rm -rf /var/lib/aio-debian-gui-2/passwordless' package/DEBIAN/prerm
+grep -Fq '/var/lib/aio-debian-gui-2/passwordless' package/DEBIAN/postinst
 grep -Fq '50-aiodebian-gui-*.rules' package/DEBIAN/postinst
 python3 - "$GUI" <<'PY'
 import ast
@@ -85,11 +85,11 @@ mkdir -p "$TMP_MIGRATE/etc/polkit-1/rules.d"
 printf '%s\n' 'regla existente' > "$TMP_MIGRATE/etc/polkit-1/rules.d/50-aiodebian-gui-1000.rules"
 sed \
     -e "s|/etc/polkit-1/rules.d|$TMP_MIGRATE/etc/polkit-1/rules.d|g" \
-    -e "s|/var/lib/aio-debian-gui/passwordless|$TMP_MIGRATE/var/lib/aio-debian-gui/passwordless|g" \
+    -e "s|/var/lib/aio-debian-gui-2/passwordless|$TMP_MIGRATE/var/lib/aio-debian-gui-2/passwordless|g" \
     -e 's/ -o root -g root//g' \
     -e 's/chown root:root/:/g' \
     package/DEBIAN/postinst > "$TMP_MIGRATE/postinst"
 sh "$TMP_MIGRATE/postinst" configure
 cmp "$TMP_MIGRATE/etc/polkit-1/rules.d/50-aiodebian-gui-1000.rules" \
-    "$TMP_MIGRATE/var/lib/aio-debian-gui/passwordless/1000.rules"
+    "$TMP_MIGRATE/var/lib/aio-debian-gui-2/passwordless/1000.rules"
 echo "✔ postinst migra reglas Polkit existentes al marcador persistente"

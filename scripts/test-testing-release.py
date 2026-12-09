@@ -25,9 +25,9 @@ with tempfile.TemporaryDirectory() as directory:
         raise RuntimeError("No se encontró la versión del paquete")
     control.write_text(re.sub(r"^Version: .+$", "Version: 1:1.0.3", original, count=1, flags=re.M))
     for path, old, new in [
-        (work / "package/usr/lib/aio-debian-gui/aio_core/scheduler.py",
+        (work / "package/usr/lib/aio-debian-gui-2/aio_core/scheduler.py",
          f"VERSION = '{current[1]}'", "VERSION = '1.0.3'"),
-        (work / "package/usr/lib/aio-debian-gui/aio-debian-gui-helper",
+        (work / "package/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper",
          f"HELPER_VERSION={current[1]}", "HELPER_VERSION=1.0.3"),
     ]:
         text = path.read_text()
@@ -62,7 +62,7 @@ with tempfile.TemporaryDirectory() as directory:
 
     before = (work / "package/DEBIAN/control").read_text()
     run("bash", "scripts/build-deb.sh", "--testing-version", "1.0.4~testing.1.1", cwd=work)
-    deb = work / "dist/aio-debian-gui_1.0.4~testing.1.1_all.deb"
+    deb = work / "dist/aio-debian-gui-2_1.0.4~testing.1.1_all.deb"
     assert run("dpkg-deb", "-f", str(deb), "Version", cwd=work).stdout.strip() == "1:1.0.4~testing.1.1"
     run("dpkg", "--compare-versions", "1:1.0.3", "lt", "1:1.0.4~testing.1.1", cwd=work)
     run("dpkg", "--compare-versions", "1:1.0.4~testing.1.1", "lt", "1:1.0.4~testing.2.1", cwd=work)
@@ -77,42 +77,42 @@ with tempfile.TemporaryDirectory() as directory:
         companion_deb = companion / "dist" / f"ayusos-control-center_{public_version}_all.deb"
         assert run("dpkg-deb", "-f", str(companion_deb), "Version", cwd=work).stdout.strip() == public_version
         assert run("dpkg-deb", "-f", str(companion_deb), "Depends", cwd=work).stdout.startswith(
-            f"aio-debian-gui (>= {aio_version}),"
+            f"aio-debian-gui-2 (>= {aio_version}),"
         )
     assert run("bash", "build-deb.sh", "--aio-release-version", "1.0.4~beta",
                cwd=companion, check=False).returncode == 2
 
-    notes = work / "extracted/usr/share/aio-debian-gui/release-notes.txt"
+    notes = work / "extracted/usr/share/aio-debian-gui-2/release-notes.txt"
     assert notes.read_text(encoding="utf-8") == "1.0.4~testing.1.1\n• Novedades testing\n"
     metainfo = next((work / "extracted/usr/share/metainfo").glob("*.metainfo.xml"))
     component = ET.parse(metainfo).getroot()
     assert component.findtext("project_license") == "GPL-3.0-or-later"
-    assert component.findtext("launchable") == "aio-debian-gui.desktop"
+    assert component.findtext("launchable") == "aio-debian-gui-2.desktop"
     release = component.find("releases/release")
     assert release.get("version") == "1.0.4~testing.1.1"
     assert release.get("type") == "development"
     assert release.findtext("description/ul/li") == "Novedades testing"
     assert int(run("dpkg-deb", "-f", str(deb), "Installed-Size", cwd=work).stdout) > 0
-    core = work / "extracted/usr/lib/aio-debian-gui"
+    core = work / "extracted/usr/lib/aio-debian-gui-2"
     assert "VERSION = '1.0.4~testing.1.1'" in (core / "aio_core/scheduler.py").read_text()
-    assert "HELPER_VERSION=1.0.4~testing.1.1" in (core / "aio-debian-gui-helper").read_text()
+    assert "HELPER_VERSION=1.0.4~testing.1.1" in (core / "aio-debian-gui-2-helper").read_text()
     testing_usr = work / "extracted/usr"
-    assert 'APP_ICON_NAME = "aio-debian-gui-testing"' in (testing_usr / "bin/aio-debian-gui").read_text()
-    desktop = Path("share/applications/aio-debian-gui.desktop")
-    policy = Path("share/polkit-1/actions/es.aiodebian.gui.policy")
-    assert "Icon=aio-debian-gui-testing" in (testing_usr / desktop).read_text().splitlines()
-    assert ET.parse(testing_usr / policy).findtext(".//icon_name") == "aio-debian-gui-testing"
-    clock = testing_usr / "lib/aio-debian-gui/aio-clock-enable"
+    assert 'APP_ICON_NAME = "aio-debian-gui-2-testing"' in (testing_usr / "bin/aio-debian-gui-2").read_text()
+    desktop = Path("share/applications/aio-debian-gui-2.desktop")
+    policy = Path("share/polkit-1/actions/es.aiodebian.gui2.policy")
+    assert "Icon=aio-debian-gui-2-testing" in (testing_usr / desktop).read_text().splitlines()
+    assert ET.parse(testing_usr / policy).findtext(".//icon_name") == "aio-debian-gui-2-testing"
+    clock = testing_usr / "lib/aio-debian-gui-2/aio-clock-enable"
     assert clock.stat().st_mode & 0o777 == 0o755
-    clock_action = ET.parse(testing_usr / policy).find("./action[@id='es.aiodebian.gui.reloj']")
-    assert clock_action.findtext("annotate") == "/usr/lib/aio-debian-gui/aio-clock-enable"
+    clock_action = ET.parse(testing_usr / policy).find("./action[@id='es.aiodebian.gui2.reloj']")
+    assert clock_action.findtext("annotate") == "/usr/lib/aio-debian-gui-2/aio-clock-enable"
     assert [clock_action.findtext(f"defaults/allow_{key}") for key in ("any", "inactive", "active")] == [
         "no", "no", "yes",
     ]
     assert (work / "package/DEBIAN/control").read_text() == before
     assert run("bash", "scripts/build-deb.sh", "--testing-version", "1.0.4", cwd=work, check=False).returncode != 0
     run("bash", "scripts/build-deb.sh", cwd=work)
-    stable_deb = work / "dist/aio-debian-gui_1.0.3_all.deb"
+    stable_deb = work / "dist/aio-debian-gui-2_1.0.3_all.deb"
     assert run("dpkg-deb", "-f", str(stable_deb), "Version", cwd=work).stdout.strip() == "1:1.0.3"
     run("dpkg-deb", "-x", str(stable_deb), str(work / "stable"), cwd=work)
     stable_metainfo = work / "stable/usr/share/metainfo" / metainfo.name
@@ -121,13 +121,13 @@ with tempfile.TemporaryDirectory() as directory:
     assert stable_release.findtext("description/ul/li") == "Novedades estables"
 
     stable_usr = work / "stable/usr"
-    assert 'APP_ICON_NAME = "aio-debian-gui"' in (stable_usr / "bin/aio-debian-gui").read_text()
-    assert "Icon=aio-debian-gui" in (stable_usr / desktop).read_text().splitlines()
-    assert ET.parse(stable_usr / policy).findtext(".//icon_name") == "aio-debian-gui"
+    assert 'APP_ICON_NAME = "aio-debian-gui-2"' in (stable_usr / "bin/aio-debian-gui-2").read_text()
+    assert "Icon=aio-debian-gui-2" in (stable_usr / desktop).read_text().splitlines()
+    assert ET.parse(stable_usr / policy).findtext(".//icon_name") == "aio-debian-gui-2"
     for size in (48, 64, 128, 256, 512):
         folder = Path(f"share/icons/hicolor/{size}x{size}/apps")
-        stable_path = folder / "aio-debian-gui.png"
-        testing_path = folder / "aio-debian-gui-testing.png"
+        stable_path = folder / "aio-debian-gui-2.png"
+        testing_path = folder / "aio-debian-gui-2-testing.png"
         stable_icon = (stable_usr / stable_path).read_bytes()
         testing_icon = (testing_usr / testing_path).read_bytes()
         assert stable_icon == (root / "package/usr" / stable_path).read_bytes()
