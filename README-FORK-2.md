@@ -40,9 +40,10 @@ no duplica la entrada de GRUB si la original ya está instalada.
      con los `.deb` **y** las AppImage (antes solo `.deb`, por eso la
      AppImage no aparecía), y lo firma. Necesita los secretos
      `GPG_PRIVATE_KEY` y `GPG_KEY_ID` en el repo del fork.
-   - La huella de la clave de firma aún no está fijada en el código:
-     `docs/gpg.md` la deja como `<FINGERPRINT_DE_LA_CLAVE>`. Cuando
-     Julio tenga la clave, se añade la comprobación exacta de huella.
+   - La huella de la clave de firma está fijada en el código
+     (`aio_core/updates.py`, `512197AC8B584AABC35B9B551DA24F7883FECFB4`)
+     y recogida en `docs/gpg.md`; el verificador rechaza cualquier
+     firma con otra huella.
 2. **Polkit del reloj**: `es.aiodebian.gui2.reloj` pasa de
    `allow_active=yes` a `auth_admin`.
 3. **Ghostty**: ya no se abre la descarga directa como si estuviera
@@ -51,11 +52,11 @@ no duplica la entrada de GRUB si la original ya está instalada.
 
 ## Lo que NO se ha tocado en este fork
 
-- `ayusos-control-center/` y `host-package/`: se dejan como en la
-  original. La mejora de `ayusos_update.py` (disciplina APT con
-  `--no-remove` y simulación previa, comprobar el retorno de Timeshift
-  y quitar el gancho de test `AIO_TEST_AYUSOS_UPDATE`) queda pendiente
-  en la extensión AyusOS, no en este fork.
+- `ayusos-control-center/`: se deja como en la original. La mejora de
+  `ayusos_update.py` (disciplina APT con `--no-remove` y simulación
+  previa, comprobar el retorno de Timeshift y quitar el gancho de test
+  `AIO_TEST_AYUSOS_UPDATE`) ya está aplicada (commit `97bb449`, en
+  `main`).
 - La sesión Secret Service en texto plano (`browser_secrets.py`,
   `OpenSession("plain", …)`): cambiarla a una sesión cifrada DH
   exige rehacer cómo se descifran los secretos; se deja pendiente
