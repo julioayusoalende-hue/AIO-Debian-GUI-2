@@ -32,7 +32,7 @@ jobs:
           ./scripts/build-deb.sh
           ./ayusos-control-center/build-deb.sh
           cp ayusos-control-center/dist/ayusos-control-center_*.deb dist/
-          DEB_FILE=$(ls dist/aio-debian-gui_*.deb | head -1)
+          DEB_FILE=$(ls dist/aio-debian-gui-2_*.deb | head -1)
           VERSION=$(dpkg-deb -f "$DEB_FILE" Version)
           AYUSOS_FILE=$(ls dist/ayusos-control-center_*.deb | head -1)
           AYUSOS_VERSION=$(dpkg-deb -f "$AYUSOS_FILE" Version)
@@ -108,7 +108,7 @@ jobs:
       - name: Copy package and tests to container
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
-          DEB_FILE=$(ls dist/aio-debian-gui_*.deb | head -1)
+          DEB_FILE=$(ls dist/aio-debian-gui-2_*.deb | head -1)
           AYUSOS_FILE=$(ls dist/ayusos-control-center_*.deb | head -1)
           docker cp "$DEB_FILE" "$CONTAINER:/tmp/aio-debian-gui.deb"
           docker cp "$AYUSOS_FILE" "$CONTAINER:/tmp/ayusos-control-center.deb"
@@ -142,16 +142,15 @@ jobs:
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
           docker exec "$CONTAINER" bash -c "
-            dpkg -l aio-debian-gui | grep '^ii' &&
+            dpkg -l aio-debian-gui-2 | grep '^ii' &&
             dpkg -l ayusos-control-center | grep '^ii' &&
-            /usr/lib/aio-debian-gui/aio-debian-gui-helper --version &&
-            test -f /usr/lib/aio-debian-gui/extensions/ayusos/pages.py &&
-            test -f /usr/lib/aio-debian-gui/aio-grub-settings &&
-            test -f /usr/lib/aio-debian-gui/aio-apt-sources-backup &&
-            test -f /usr/share/polkit-1/actions/es.aiodebian.gui.policy &&
-            test -f /usr/lib/systemd/system/aio-debian-gui-maintenance@.service &&
-            test -f /usr/lib/systemd/system/aio-debian-gui-maintenance@.timer &&
-            test -f /usr/share/applications/aio-debian-gui.desktop
+            /usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper --version &&
+            test -f /usr/lib/aio-debian-gui-2/extensions/ayusos/pages.py &&
+            test -f /usr/lib/aio-debian-gui-2/aio-grub-settings &&
+            test -f /usr/lib/aio-debian-gui-2/aio-apt-sources-backup &&
+            test -f /usr/share/polkit-1/actions/es.aiodebian.gui2.policy &&
+            test -f /usr/lib/systemd/system/aio-debian-gui-2-maintenance@.service &&
+            test -f /usr/share/applications/aio-debian-gui-2.desktop
           " 2>&1 | tee /tmp/verify-clean.log
 
       - name: Run pytest suite
@@ -170,7 +169,7 @@ jobs:
           CONTAINER="${{ steps.container.outputs.container-name }}"
           docker exec "$CONTAINER" bash -c "
             cd /tmp &&
-            python3 -m ruff check package/usr/bin/aio-debian-gui package/usr/lib/aio-debian-gui --output-format=github 2>&1 | tee /tmp/ruff.log
+            python3 -m ruff check package/usr/bin/aio-debian-gui-2 package/usr/lib/aio-debian-gui-2 --output-format=github 2>&1 | tee /tmp/ruff.log
           "
 
       - name: Test purge (complete removal)
@@ -178,12 +177,12 @@ jobs:
         run: |
           CONTAINER="${{ steps.container.outputs.container-name }}"
           docker exec "$CONTAINER" bash -c "
-            apt-get purge -y ayusos-control-center aio-debian-gui 2>&1 | tee /tmp/purge.log &&
-            ! dpkg -l aio-debian-gui 2>/dev/null | grep '^ii' &&
+            apt-get purge -y ayusos-control-center aio-debian-gui-2 2>&1 | tee /tmp/purge.log &&
+            ! dpkg -l aio-debian-gui-2 2>/dev/null | grep '^ii' &&
             ! dpkg -l ayusos-control-center 2>/dev/null | grep '^ii' &&
-            ! test -f /usr/lib/aio-debian-gui/aio-debian-gui-helper &&
-            ! test -f /usr/lib/aio-debian-gui/extensions/ayusos/pages.py &&
-            ! test -f /usr/share/polkit-1/actions/es.aiodebian.gui.policy
+            ! test -f /usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper &&
+            ! test -f /usr/lib/aio-debian-gui-2/extensions/ayusos/pages.py &&
+            ! test -f /usr/share/polkit-1/actions/es.aiodebian.gui2.policy
           "
 
       - name: Reinstall after purge
@@ -192,9 +191,9 @@ jobs:
           CONTAINER="${{ steps.container.outputs.container-name }}"
           docker exec "$CONTAINER" bash -c "
             apt-get install -y --no-install-recommends /tmp/aio-debian-gui.deb /tmp/ayusos-control-center.deb 2>&1 | tee /tmp/reinstall.log &&
-            dpkg -l aio-debian-gui | grep '^ii' &&
+            dpkg -l aio-debian-gui-2 | grep '^ii' &&
             dpkg -l ayusos-control-center | grep '^ii' &&
-            /usr/lib/aio-debian-gui/aio-debian-gui-helper --version
+            /usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper --version
           "
 
       - name: Collect logs

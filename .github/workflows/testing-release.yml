@@ -51,16 +51,16 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/build-deb.sh --testing-version "$VERSION"
-          AIO_VERSION="$(dpkg-deb -f "dist/aio-debian-gui_${VERSION}_all.deb" Version)"
+          AIO_VERSION="$(dpkg-deb -f "dist/aio-debian-gui-2_${VERSION}_all.deb" Version)"
           bash ayusos-control-center/build-deb.sh --aio-release-version "$AIO_VERSION"
           cp "ayusos-control-center/dist/ayusos-control-center_${VERSION}_all.deb" dist/
           cd dist
-          cp "aio-debian-gui_${VERSION}_all.deb" "aio-debian-gui_${VERSION/\~/-}_all.deb"
+          cp "aio-debian-gui-2_${VERSION}_all.deb" "aio-debian-gui-2_${VERSION/\~/-}_all.deb"
           cp "ayusos-control-center_${VERSION}_all.deb" "ayusos-control-center_${VERSION/\~/-}_all.deb"
-          sha256sum "aio-debian-gui_${VERSION/\~/-}_all.deb" "ayusos-control-center_${VERSION/\~/-}_all.deb" > SHA256SUMS
+          sha256sum "aio-debian-gui-2_${VERSION/\~/-}_all.deb" "ayusos-control-center_${VERSION/\~/-}_all.deb" > SHA256SUMS
           sha256sum --check SHA256SUMS
-          dpkg-deb --fsys-tarfile "aio-debian-gui_${VERSION/\~/-}_all.deb" |
-            tar -xOf - ./usr/share/aio-debian-gui/release-notes.txt |
+          dpkg-deb --fsys-tarfile "aio-debian-gui-2_${VERSION/\~/-}_all.deb" |
+            tar -xOf - ./usr/share/aio-debian-gui-2/release-notes.txt |
             tail -n +2 > testing-notes.md
           test -s testing-notes.md
       - name: Publish prerelease
@@ -70,9 +70,9 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" "dist/aio-debian-gui_${VERSION/\~/-}_all.deb" \
+          gh release create "$TAG" "dist/aio-debian-gui-2_${VERSION/\~/-}_all.deb" \
             "dist/ayusos-control-center_${VERSION/\~/-}_all.deb" dist/SHA256SUMS \
-            --target "$GITHUB_SHA" --prerelease --title "AiO Debian GUI $VERSION (testing)" \
+            --target "$GITHUB_SHA" --prerelease --title "AiO Debian GUI 2 $VERSION (testing)" \
             --notes-file dist/testing-notes.md
 
       - name: Checkout APT repository
@@ -94,7 +94,7 @@ jobs:
           printf '%s\n' 'allow-loopback-pinentry' > "$GNUPGHOME/gpg-agent.conf"
           printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
           APT_CHANNEL=testing bash scripts/publish-apt-repo.sh \
-            "dist/aio-debian-gui_${VERSION}_all.deb" apt-site "" "dist/ayusos-control-center_${VERSION}_all.deb"
+            "dist/aio-debian-gui-2_${VERSION}_all.deb" apt-site "" "dist/ayusos-control-center_${VERSION}_all.deb"
           git -C apt-site config user.name 'github-actions[bot]'
           git -C apt-site config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git -C apt-site add -- apt-testing

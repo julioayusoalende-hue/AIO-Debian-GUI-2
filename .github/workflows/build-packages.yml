@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           xvfb-run -a bash scripts/check.sh
-          .venv-tools/bin/ruff check --no-cache package/usr/bin/aio-debian-gui package/usr/lib/aio-debian-gui
+          .venv-tools/bin/ruff check --no-cache package/usr/bin/aio-debian-gui-2 package/usr/lib/aio-debian-gui-2
           xvfb-run -a python3 -m pytest tests -q
           python3 scripts/test-host-package.py
           bash scripts/build-deb.sh
@@ -69,8 +69,8 @@ jobs:
           set -euo pipefail
           cd dist
           sha256sum --check SHA256SUMS
-          files=(aio-debian-gui_*_all.deb)
-          [[ "${#files[@]}" -eq 1 && "${files[0]}" =~ ^aio-debian-gui_([0-9]+\.[0-9]+\.[0-9]+)_all\.deb$ ]]
+          files=(aio-debian-gui-2_*_all.deb)
+          [[ "${#files[@]}" -eq 1 && "${files[0]}" =~ ^aio-debian-gui-2_([0-9]+\.[0-9]+\.[0-9]+)_all\.deb$ ]]
           version="${BASH_REMATCH[1]}"
           ayusos_files=(ayusos-control-center_*_all.deb)
           [[ "${#ayusos_files[@]}" -eq 1 && "${ayusos_files[0]}" == "ayusos-control-center_${version}_all.deb" ]]
@@ -79,5 +79,5 @@ jobs:
           python3 ../scripts/release-notes.py ../CHANGELOG.md "$previous" "$version" > release-notes.md
           grep -q '[^[:space:]]' release-notes.md
           gh release create "v$version" "${files[0]}" "${ayusos_files[0]}" SHA256SUMS \
-            --target "$GITHUB_SHA" --title "AiO Debian GUI $version" \
+            --target "$GITHUB_SHA" --title "AiO Debian GUI 2 $version" \
             --notes-file release-notes.md --latest
