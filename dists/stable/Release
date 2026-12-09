@@ -1,0 +1,20 @@
+Origin: aio-debian-gui-2
+Label: aio-debian-gui-2
+Suite: stable
+Codename: stable
+Date: Wed, 09 Dec 2026 09:38:38 UTC
+Architectures: all
+Components: main
+Description: Repositorio APT de aio-debian-gui-2
+MD5Sum:
+ f1cde17e8f12718c9702e842aeff3813             2547 main/binary-all/Packages
+ 591af620a28d91a55a8261aca5de5fde             1267 main/binary-all/Packages.gz
+ 3104cc49c15478cb03baad597165f84d             1340 main/binary-all/Packages.xz
+ 0166cce180525b599283e5b932030f42             8359 main/dep11/Components-all.yml
+ cec839dbbae52a2ee00153806fa9f7c7             3042 main/dep11/Components-all.yml.gz
+SHA256:
+ c79f15bfef87d87f6b4a243b1f6d20f5e3a8d4f313af87bb5f0cc1df4cb7813e             2547 main/binary-all/Packages
+ b7b36b68dc732d6d9af3e1d0e9276a4d3fa7f27175e1f156779776b51676e8b4             1267 main/binary-all/Packages.gz
+ 130d863e09e0a3ebe84597315c4d86debed713ca2d442cb94abd7d68b364a816             1340 main/binary-all/Packages.xz
+ 7fd49d98d8bb6e2aa14ec9b7c7ee176d70fc31c3f4bf9de15ee4fee95fb747a8             8359 main/dep11/Components-all.yml
+ 31ce27116fb5139afc494ea0269a36af8d25981aa923e9c0fc97f1906321b2b6             3042 main/dep11/Components-all.yml.gz

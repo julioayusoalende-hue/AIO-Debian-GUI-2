@@ -1,0 +1,48 @@
+Package: aio-debian-gui-2
+Version: 1:2.0.0
+Architecture: all
+Maintainer: Julio Ayuso <epdc@msn.com>
+Installed-Size: 2355
+Depends: bash, apt, ca-certificates, libglib2.0-bin, dconf-cli, coreutils, diffutils, grep, sed, util-linux, pciutils, libnotify-bin, needrestart, python3, python3-apt, python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, gir1.2-vte-2.91, librsvg2-common, pkexec | policykit-1, flatpak
+Recommends: systemd-timesyncd | time-daemon, fwupd, gnupg
+Conflicts: aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-2-host
+Replaces: aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-2-host
+Provides: aio-debian-gui-2-software-manager
+Filename: pool/main/a/aio-debian-gui-2/aio-debian-gui-2_2.0.0_all.deb
+Size: 1406072
+MD5sum: ab48788dc8591e2dde12fe0525f392b8
+SHA1: 599b3007e3927e8a8ee0821c7abc23c1d158a964
+SHA256: 627ef90598b2b11672fc282f1082c32a2dcf566754956b225822972c403b5a51
+Section: admin
+Priority: optional
+Homepage: https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2
+Description: Interfaz gráfica de mantenimiento y configuración para Debian y Ubuntu LTS
+ Aplicación gráfica para actualizar paquetes, revisar el estado del sistema,
+ programar el mantenimiento y guardar o restaurar copias de repositorios APT
+ y ajustes del escritorio.
+ .
+ Incluye un gestor de software para APT y Flatpak, aplicaciones recomendadas,
+ configurar GRUB en sistemas compatibles y usar una terminal separable.
+ Este paquete configura el repositorio APT de AiO Debian GUI 2.
+
+Package: ayusos-control-center
+Version: 2.0.0
+Architecture: all
+Maintainer: Julio Ayuso <epdc@msn.com>
+Depends: aio-debian-gui-2 (>= 1:2.0.0), aio-debian-gui-2-software-manager, python3, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
+Recommends: calamares, timeshift
+Filename: pool/main/a/ayusos-control-center/ayusos-control-center_2.0.0_all.deb
+Size: 10775796
+MD5sum: d2e4cee20709f34e1c577c77aafc3a04
+SHA1: b2bf465b91f3edbd16284d87c5ee877b0e891197
+SHA256: 60bff7849b0a168192a0837697604031ee19809bf85162149439236de8edc570
+Section: admin
+Priority: optional
+Homepage: https://github.com/julioayusoalende-hue/AyusOS-Linux
+Description: Integración de AyusOS en aio-debian-gui
+ Añade el Centro de Control de AyusOS, onboarding de primer arranque,
+ pestañas de actualización, snapshots, diagnósticos y apariencia,
+ modo de recuperación, servicios de mantenimiento,
+ aplicador de preferencias y el módulo Calamares de configuración inicial.
+ El núcleo aio-debian-gui permanece independiente de la distribución.
+

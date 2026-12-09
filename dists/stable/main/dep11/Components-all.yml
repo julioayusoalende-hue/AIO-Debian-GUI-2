@@ -1,0 +1,197 @@
+---
+File: DEP-11
+Version: '1.0'
+Origin: aio-debian-gui-2
+---
+Type: desktop-application
+ID: io.github.julioayusoalende_hue.aio_debian_gui_2
+Package: aio-debian-gui-2
+ProjectLicense: GPL-3.0-or-later
+Name:
+  C: AiO Debian GUI 2
+Summary:
+  fr: Entretenez et configurez Debian et Ubuntu LTS
+  zh: 维护和配置 Debian 与 Ubuntu LTS
+  C: Maintain and configure Debian and Ubuntu LTS
+  es: Mantén y configura Debian y Ubuntu LTS
+Description:
+  C: >-
+    <p>AiO Debian GUI 2 brings system maintenance, diagnostics and configuration together in a graphical interface for Debian
+    and Ubuntu LTS. Review package changes before applying them and schedule maintenance to run with the app closed.</p>
+
+    <p>Back up APT repositories and desktop settings, install recommended apps in DEB or Flatpak format, or work in the detachable
+    terminal. The startup tab lets you configure GRUB on supported systems.</p>
+
+    <p xml:lang="es">AiO Debian GUI 2 reúne el mantenimiento, el diagnóstico y la configuración de Debian y Ubuntu LTS en
+    una interfaz gráfica. Revisa los cambios de paquetes antes de aplicarlos y programa el mantenimiento para que se ejecute
+    con la aplicación cerrada.</p>
+
+    <p xml:lang="es">Haz copias de repositorios APT y ajustes del escritorio, instala aplicaciones recomendadas en formato
+    DEB o Flatpak y trabaja con una terminal separable. En los sistemas compatibles también puedes configurar GRUB desde la
+    pestaña Inicio.</p>
+
+    <p xml:lang="fr">AiO Debian GUI 2 réunit la maintenance, le diagnostic et la configuration de Debian et Ubuntu LTS dans
+    une interface graphique. Examinez les changements de paquets et planifiez la maintenance même lorsque l'application est
+    fermée.</p>
+
+    <p xml:lang="fr">Sauvegardez les dépôts APT et les réglages du bureau, installez des applications au format DEB ou Flatpak
+    et utilisez le terminal détachable. Configurez GRUB sur les systèmes compatibles.</p>
+
+    <p xml:lang="zh">AiO Debian GUI 2 为 Debian 与 Ubuntu LTS 提供图形化的系统维护、诊断和配置功能。应用软件包更改前可先预览，也可安排关闭应用后自动执行维护。</p>
+
+    <p xml:lang="zh">备份 APT 软件源和桌面设置，安装 DEB 或 Flatpak 应用，并使用可分离的终端。在支持的系统上还可配置 GRUB 启动设置。</p>
+Developer:
+  id: io.github.julioayusoalende_hue
+  name:
+    C: Julio Ayuso
+Categories:
+- System
+- Settings
+- PackageManager
+- System
+- PackageManager
+Keywords:
+  C:
+  - apt
+  - flatpak
+  - update
+  - actualizar
+  - mantenimiento
+  - grub
+  - backup
+  - diagnostics
+Url:
+  homepage: https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2
+  bugtracker: https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/issues
+  help: https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/blob/main/docs/guia-de-uso.md
+  vcs-browser: https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2
+  donation: https://github.com/sponsors/julioayusoalende-hue
+Icon:
+  remote:
+  - url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/package/usr/share/icons/hicolor/128x128/apps/aio-debian-gui-2.png
+    width: 128
+    height: 128
+Launchable:
+  desktop-id:
+  - aio-debian-gui-2.desktop
+Provides:
+  binaries:
+  - aio-debian-gui-2
+  mediatypes:
+  - application/vnd.debian.binary-package
+  - application/x-deb
+  - application/vnd.flatpak.ref
+Screenshots:
+- default: true
+  caption:
+    C: Select system maintenance tasks
+    es: Selecciona las tareas de mantenimiento
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/mantenimiento.png
+- caption:
+    C: Review the preventive diagnosis
+    es: Revisa el diagnóstico preventivo
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/diagnostico.png
+- caption:
+    C: Back up repositories and desktop settings
+    es: Copia repositorios y ajustes del escritorio
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/backup.png
+- caption:
+    C: Browse recommended apps in DEB and Flatpak formats
+    es: Consulta apps recomendadas en formato DEB y Flatpak
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/apps-recomendadas.png
+- caption:
+    C: Schedule automatic maintenance
+    es: Programa el mantenimiento automático
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/programacion.png
+- caption:
+    C: Integrated terminal with commands menu
+    es: Terminal integrada con menú Comandos
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/terminal.png
+- caption:
+    C: Preferences dialog
+    es: Diálogo de preferencias
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/preferencias.png
+- caption:
+    C: Technical details
+    es: Detalles técnicos
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/detalles-tecnicos.png
+- caption:
+    C: GRUB settings loaded
+    es: Ajustes de GRUB cargados
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/grub-ajustes-cargados.png
+- caption:
+    C: GRUB before loading settings
+    es: GRUB antes de cargar ajustes
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/grub-antes-de-cargar.png
+- caption:
+    C: Release notes
+    es: Novedades de la versión
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/novedades.png
+- caption:
+    C: About dialog
+    es: Acerca de
+  thumbnails: []
+  source-image:
+    url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
+Releases:
+- version: 2.0.0
+  type: stable
+  unix-timestamp: 1796774400
+  description:
+    C: >-
+      <ul><li>AiO Debian GUI 2 (fork de pruebas, basado en 1.6.19)</li><li>Fork separado para probar mejoras sin tocar la
+      app original 1.6.19.</li><li>Paquete aio-debian-gui-2, binario aio-debian-gui-2, config en</li><li>~/.config/aio-debian-gui-2,
+      Polkit es.aiodebian.gui2.*, servicio</li><li>aio-debian-gui-2-maintenance@.service. Co-instalable con la original.</li><li>Actualización
+      AppImage: exige SHA256SUMS y SHA256SUMS.sig, verificados</li><li>con gpgv contra el llavero del proyecto. Sin firma
+      válida, aborta.</li><li>El workflow release-checksums.yml genera SHA256SUMS con .deb y</li><li>AppImage y lo firma (secretos
+      GPG_PRIVATE_KEY / GPG_KEY_ID).</li><li>Polkit: la acción del reloj (es.aiodebian.gui2.reloj) ya no permite</li><li>allow_active=yes;
+      ahora exige auth_admin.</li><li>Ghostty: ya no se abre la descarga directa de la AppImage como si</li><li>estuviera
+      verificada; se abre la página de releases y se avisa de</li><li>comprobar el .sha256 publicado antes de ejecutarla.</li><li>La
+      autoactualización apunta al repo del fork</li><li>julioayusoalende-hue/AIO-Debian-GUI-2, que aún no existe en GitHub:</li><li>hasta
+      que se cree, devuelve "unknown" y no actualiza desde el original.</li><li>Pendiente en este fork: ayusos_update.py (extensión
+      AyusOS, en</li><li>ayusos-control-center/, sin tocar en este fork) y la sesión</li><li>Secret Service en texto plano
+      en browser_secrets.py.</li></ul>
+ContentRating:
+  oars-1.1:
+    violence-cartoon: none
+    violence-fantasy: none
+    violence-realistic: none
+    violence-bloodshed: none
+    violence-sexual: none
+    sex-nudity: none
+    sex-themes: none
+    sex-homosexuality: none
+    profanity: none
+    drugs-alcohol: none
+    drugs-tobacco: none
+    drugs-other: none
+    gambling: none
+    online-interaction: none
+    in-app-purchases: none
+    social-info-sharing: none
+    location-sharing: none
+    uncontrolled-content: none
+    fear: none
+    user-to-user: none
