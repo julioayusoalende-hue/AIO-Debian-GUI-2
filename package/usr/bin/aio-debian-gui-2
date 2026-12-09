@@ -1883,7 +1883,7 @@ class VentanaPrincipal(Gtk.Window):
             buttons=Gtk.ButtonsType.NONE, text=traducir("Instalar integración automáticamente"),
         )
         detalle = traducir(
-            "Se instalarán en el anfitrión el asistente privilegiado, la política Polkit y el programador de esta versión. Solo continúa si confías en esta aplicación. Se solicitará autorización de administrador."
+            "Se instalarán en el anfitrión el asistente privilegiado, la política Polkit y el programador de esta versión, y quedarán instalados aunque luego elimines esta aplicación. Solo continúa si confías en esta aplicación. Se solicitará autorización de administrador."
         )
         detalle += "\n\n" + traducir(
             "Los horarios compatibles y su historial se conservan. Los horarios que estaban activados volverán a ejecutarse automáticamente."

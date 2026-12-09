@@ -23,6 +23,7 @@ with tempfile.TemporaryDirectory() as tmp:
     gpg('--passphrase', '', '--quick-generate-key', 'Portable test <test@example.invalid>', 'ed25519', 'sign', '1d')
     key = tmp / 'key.gpg'
     key.write_bytes(gpg('--export').stdout)
+    fingerprint = next(line.split(':')[9] for line in gpg('--list-secret-keys', '--with-colons').stdout.decode().splitlines() if line.startswith('fpr:'))
     build = tmp / 'build'
     for directory in ('scripts', 'portable', 'package', 'host-package'):
         (build / directory).mkdir(parents=True)
@@ -39,6 +40,7 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copyfile(key, keyring)
     build_env = env.copy()
     build_env.pop('GPG_PASSPHRASE', None)
+    build_env['AIO_PORTABLE_SIGN_KEY'] = fingerprint
     subprocess.run([sys.executable, str(build / 'scripts/build-portable-payload.py')],
                    env=build_env, check=True, capture_output=True)
     _, bundled = u.verify((build / 'portable/payload.json').read_bytes(), key)
@@ -59,6 +61,17 @@ with tempfile.TemporaryDirectory() as tmp:
     gpg('--detach-sign', str(payload))
     envelope = json.dumps({'data': base64.b64encode(data).decode(), 'signature': base64.b64encode(Path(str(payload) + '.sig').read_bytes()).decode()}).encode()
     assert u.verify(envelope, key)[0] == '2.10.10'
+    # La huella fijada solo se exige con el llavero por defecto: con la
+    # huella del test acepta, con la de releases rechaza la misma firma.
+    with mock.patch.object(u, 'KEY', key), mock.patch.object(u, 'RELEASE_FINGERPRINT', fingerprint):
+        assert u.verify(envelope)[0] == '2.10.10'
+    with mock.patch.object(u, 'KEY', key):
+        try:
+            u.verify(envelope)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('Firma de otra clave aceptada con el llavero por defecto')
     altered = json.loads(envelope)
     altered['data'] = base64.b64encode(data.replace(b'2.10.10', b'2.10.99')).decode()
     try:

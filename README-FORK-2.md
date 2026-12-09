@@ -78,6 +78,23 @@ no duplica la entrada de GRUB si la original ya está instalada.
    AyusOS (`ayusos-aio-inicial`, `ayusos-aio-autorizar`,
    `ayusos-aio-limpiar-usuario`) gestionan también la app `-2`.
 
+7. **Helper de extensiones verificado**: el helper privilegiado ya no
+   hace `source` de un `helper.sh` sin comprobar nada. Antes de
+   cargarlo exige que el archivo y cada carpeta hasta la raíz de
+   extensiones sean de root, no escribibles por grupo ni otros y no
+   sean enlaces simbólicos; la extensión que no cumpla se omite con
+   un aviso. Como root ya no se honra el `AIO_EXTENSIONS_DIR` de
+   pruebas.
+
+8. **Payload portable firmado con la clave de releases**: el payload
+   de integración se firma con la clave de releases del fork
+   (`512197AC8B584AABC35B9B551DA24F7883FECFB4`), no con la primera
+   clave del llavero (la del repositorio original), y tanto el
+   instalador como el actualizador exigen esa huella al verificar la
+   firma. El diálogo de instalación avisa además de que los
+   componentes (helper, política Polkit y servicio systemd) quedan
+   instalados aunque luego se elimine la aplicación.
+
 ## Lo que NO se ha tocado en este fork
 
 - `ayusos-control-center/`: el código se deja como en la original,

@@ -14,6 +14,10 @@ import tempfile
 ROOT = Path('/usr/lib/aio-debian-gui-2')
 STATE = Path('/var/lib/aio-debian-gui-2/portable-version')
 KEY = Path('/usr/share/keyrings/aio-debian-gui-2-portable.gpg')
+# Huella de la clave de releases del proyecto. El payload solo se acepta
+# si lo firmó esta clave: el llavero que acompaña al artefacto no basta
+# por sí solo, porque un artefacto manipulado podría traer otro llavero.
+RELEASE_FINGERPRINT = "512197AC8B584AABC35B9B551DA24F7883FECFB4"
 FILES = {
     '__init__.py': str(ROOT / 'aio_core/__init__.py'),
     'scheduler.py': str(ROOT / 'aio_core/scheduler.py'),
@@ -31,7 +35,13 @@ def version(value):
     return tuple(map(int, value.split('.')))
 
 
-def verify(envelope, key=KEY):
+def verify(envelope, key=None):
+    # Con el llavero por defecto (el instalado) se exige además la huella
+    # de releases. Con una clave explícita (pruebas) solo se comprueba la
+    # firma, sin fijar la huella.
+    pinned = key is None
+    if key is None:
+        key = KEY
     if len(envelope) > LIMIT * 2:
         raise ValueError('Oversized update')
     obj = json.loads(envelope)
@@ -44,8 +54,13 @@ def verify(envelope, key=KEY):
         sig = Path(tmp) / 'signature'
         payload.write_bytes(data)
         sig.write_bytes(signature)
-        subprocess.run(['/usr/bin/gpgv', '--homedir', tmp, '--keyring', str(key), str(sig), str(payload)],
-                       check=True, capture_output=True, timeout=30)
+        result = subprocess.run(['/usr/bin/gpgv', '--homedir', tmp, '--keyring', str(key), '--status-fd', '1', str(sig), str(payload)],
+                       check=True, capture_output=True, timeout=30, text=True)
+    if pinned:
+        validsig = [line.split()[2] for line in result.stdout.splitlines()
+                    if line.startswith('[GNUPG:] VALIDSIG ')]
+        if validsig != [RELEASE_FINGERPRINT]:
+            raise ValueError('La firma no corresponde a la clave de releases del proyecto')
     manifest = json.loads(data)
     version(manifest['version'])
     if set(manifest) != {'version', 'files'} or set(manifest['files']) != set(FILES):

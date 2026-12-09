@@ -2145,9 +2145,46 @@ CRITICOS=" upgrade onboarding-check-upgrade backports-kernel-mesa revertir-backp
 
 # Hook genérico: cada paquete de distro puede registrar pasos y estados.
 EXTENSION_STATUS_HOOKS=()
-extension_root=${AIO_EXTENSIONS_DIR:-/usr/lib/aio-debian-gui-2/extensions}
+
+# Un helper.sh de extensión se ejecuta con los privilegios de este helper
+# (root vía pkexec), así que antes de cargarlo se comprueba que el archivo
+# y cada carpeta hasta la raíz de extensiones sean de root y no escribibles
+# por grupo ni otros, y que ninguno sea un enlace simbólico. Sin esto,
+# cualquier paquete podría dejar un helper.sh y conseguir ejecución como
+# root en la siguiente operación privilegiada. La extensión que no cumpla
+# se omite con un aviso, sin detener el resto del helper.
+extension_segura() {
+    local ruta="$1" raiz="$2" actual propietario permisos
+    actual="$ruta"
+    while :; do
+        [ -L "$actual" ] && return 1
+        [ -e "$actual" ] || return 1
+        propietario=$(stat -c %u "$actual" 2>/dev/null) || return 1
+        permisos=$(stat -c %a "$actual" 2>/dev/null) || return 1
+        [ "$propietario" -eq 0 ] || return 1
+        [ $((8#$permisos & 8#022)) -eq 0 ] || return 1
+        [ "$actual" = "$raiz" ] && return 0
+        actual=$(dirname -- "$actual")
+        case "$actual" in
+            "$raiz"|"$raiz"/*) ;;
+            *) return 1 ;;
+        esac
+    done
+}
+
+# Como root nunca se honra el override de pruebas: la ruta es siempre la
+# del sistema. El override solo afecta a la detección en la GUI (usuario).
+if [ "$EUID" -eq 0 ]; then
+    extension_root=/usr/lib/aio-debian-gui-2/extensions
+else
+    extension_root=${AIO_EXTENSIONS_DIR:-/usr/lib/aio-debian-gui-2/extensions}
+fi
 for extension_helper in "$extension_root"/*/helper.sh; do
     [ -f "$extension_helper" ] || continue
+    if ! extension_segura "$extension_helper" "$extension_root"; then
+        warn "Extensión no segura, se omite: $extension_helper"
+        continue
+    fi
     # shellcheck disable=SC1090
     source "$extension_helper"
 done

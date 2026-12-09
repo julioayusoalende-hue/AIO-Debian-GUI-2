@@ -8,10 +8,15 @@ import select
 import shlex
 import stat
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
 APP_ID = "io.github.julioayusoalende_hue.aio_debian_gui_2"
+
+# Huella de la clave de releases del proyecto. La firma del payload de
+# integración solo se acepta si la hizo esta clave.
+RELEASE_FINGERPRINT = "512197AC8B584AABC35B9B551DA24F7883FECFB4"
 
 # Este programa es texto fijo: nunca se ejecuta como root un archivo del usuario.
 _ROOT_PROGRAM = r'''
@@ -899,6 +904,41 @@ def existing_scheduler(formato):
         return False
 
 
+def _verificar_firma_payload(envelope_b64, key_b64):
+    """Re-verifica la firma del payload exigiendo la huella de releases.
+
+    El verificador que trae el artefacto no basta por sí solo: su llavero
+    también viene del artefacto, así que un artefacto manipulado podría
+    traer otro llavero y otra firma válida. Esta comprobación, hecha aquí
+    con la huella fijada en el código, falla si el payload no lo firmó la
+    clave de releases del proyecto. No protege contra una AppImage
+    reconstruida entera por un atacante (que también cambiaría esta
+    huella); contra eso solo valen la confianza en la aplicación y la
+    autorización de administrador que pide el diálogo.
+    """
+    envelope = json.loads(base64.b64decode(envelope_b64, validate=True))
+    data = base64.b64decode(envelope["data"], validate=True)
+    signature = base64.b64decode(envelope["signature"], validate=True)
+    if len(data) > 4 * 1024 * 1024 or len(signature) > 65536:
+        raise ValueError("Firma o payload de integración demasiado grande.")
+    with tempfile.TemporaryDirectory(prefix="aio-verify-") as tmp:
+        key = Path(tmp) / "keyring.gpg"
+        key.write_bytes(base64.b64decode(key_b64, validate=True))
+        payload = Path(tmp) / "payload"
+        payload.write_bytes(data)
+        sig = Path(tmp) / "signature"
+        sig.write_bytes(signature)
+        result = subprocess.run(["/usr/bin/gpgv", "--homedir", tmp, "--keyring", str(key),
+                                 "--status-fd", "1", str(sig), str(payload)],
+                                capture_output=True, text=True, timeout=30)
+    if result.returncode:
+        raise RuntimeError("La firma del payload de integración no es válida.")
+    validsig = [line.split()[2] for line in result.stdout.splitlines()
+                if line.startswith("[GNUPG:] VALIDSIG ")]
+    if validsig != [RELEASE_FINGERPRINT]:
+        raise RuntimeError("La firma del payload no corresponde a la clave de releases del proyecto.")
+
+
 def install_host(formato, appimage=None):
     """Install the bundled scheduler without installing a DEB or using a repository."""
     if existing_scheduler(formato):
@@ -922,6 +962,10 @@ print(json.dumps({'version': release, 'files': {name: base64.b64encode(data).dec
     result = subprocess.run([*prefix, '/usr/bin/python3', '-I', '-c', verifier],
                             input=request, capture_output=True, text=True, check=True, timeout=45)
     manifest = json.loads(result.stdout)
+    # Re-verificación independiente con la huella fijada (ver
+    # _verificar_firma_payload): el verificador del artefacto no basta.
+    pedido = json.loads(request)
+    _verificar_firma_payload(pedido["payload"], pedido["key"])
     release = manifest['version']
     decoded = {name: base64.b64decode(data, validate=True) for name, data in manifest['files'].items()}
     for name, content in decoded.items():

@@ -1,5 +1,23 @@
 # Cambios
 
+## 2.0.5
+
+- Helper de extensiones: antes de cargar un `helper.sh`, el helper
+  privilegiado comprueba que el archivo y cada carpeta hasta la raíz
+  de extensiones sean de root, no escribibles por grupo ni otros y no
+  sean enlaces simbólicos; la extensión que no cumpla se omite con un
+  aviso. Como root ya no se honra el `AIO_EXTENSIONS_DIR` de pruebas.
+- Integración del anfitrión: el payload portable se firma con la clave
+  de releases del fork (antes, con la primera clave del llavero, que
+  es la del repositorio original) y tanto el instalador como el
+  actualizador exigen que la firma corresponda a esa huella
+  (`512197AC8B584AABC35B9B551DA24F7883FECFB4`). El diálogo de
+  instalación avisa además de que los componentes quedan instalados
+  aunque luego se elimine la aplicación.
+- Constructor del payload portable: la versión del control lleva época
+  (`1:2.0.4`) y el actualizador solo acepta `X.Y.Z`; ahora se usa
+  `2.0.4` (el constructor fallaba antes de verificar el payload).
+
 ## 2.0.4
 
 - Ghostty: la AppImage se descarga y se verifica automáticamente
