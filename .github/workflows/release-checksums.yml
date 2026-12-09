@@ -1,0 +1,48 @@
+name: Update release checksums
+
+# Fork AiO Debian GUI 2: SHA256SUMS cubre .deb Y AppImage, y se firma con GPG.
+# Secretos que debe configurar Julio en el repo del fork:
+#   GPG_PRIVATE_KEY: clave privada de firma (armored, sin exponerla en logs)
+#   GPG_KEY_ID:      huella / ID de esa clave
+# Sin esos secretos el workflow falla cerrado: no publica un SHA256SUMS sin firmar.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  checksums:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download published packages and upload signed checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
+          [[ -n "${GPG_PRIVATE_KEY:-}" && -n "${GPG_KEY_ID:-}" ]] || {
+            echo "Faltan los secretos GPG_PRIVATE_KEY y GPG_KEY_ID" >&2; exit 2; }
+          WORK_DIR=$(mktemp -d)
+          trap 'rm -rf -- "$WORK_DIR"' EXIT
+          gh release download "$RELEASE_TAG" --dir "$WORK_DIR" \
+            --pattern '*.deb' --pattern '*.AppImage'
+          cd "$WORK_DIR"
+          ls -1 *.deb *.AppImage
+          sha256sum *.deb *.AppImage > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          gpg --batch --yes --pinentry-mode loopback \
+            --local-user "$GPG_KEY_ID" \
+            --detach-sign --output SHA256SUMS.sig SHA256SUMS
+          gpg --batch --verify SHA256SUMS.sig SHA256SUMS
+          gh release upload "$RELEASE_TAG" SHA256SUMS SHA256SUMS.sig --clobber
