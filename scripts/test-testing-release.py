@@ -107,7 +107,8 @@ with tempfile.TemporaryDirectory() as directory:
     clock_action = ET.parse(testing_usr / policy).find("./action[@id='es.aiodebian.gui2.reloj']")
     assert clock_action.findtext("annotate") == "/usr/lib/aio-debian-gui-2/aio-clock-enable"
     assert [clock_action.findtext(f"defaults/allow_{key}") for key in ("any", "inactive", "active")] == [
-        "no", "no", "yes",
+        # Fork 2: el reloj exige auth_admin (antes allow_active=yes).
+        "no", "no", "auth_admin",
     ]
     assert (work / "package/DEBIAN/control").read_text() == before
     assert run("bash", "scripts/build-deb.sh", "--testing-version", "1.0.4", cwd=work, check=False).returncode != 0

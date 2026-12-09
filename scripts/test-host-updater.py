@@ -18,8 +18,8 @@ try:
     core.mkdir()
     (core / "__init__.py").touch()
     for source in ("package/usr/lib/aio-debian-gui-2/aio_core/host_repository.py",
-                   "host-package/usr/lib/aio-debian-gui-2/aio_core/host_requests.py",
-                   "host-package/usr/lib/aio-debian-gui-2/aio_core/host_updater.py"):
+                   "host-package/usr/lib/aio-debian-gui/aio_core/host_requests.py",
+                   "host-package/usr/lib/aio-debian-gui/aio_core/host_updater.py"):
         shutil.copy(ROOT / source, core)
     sys.path.insert(0, str(WORK))
     updater = importlib.import_module("aio_core.host_updater")

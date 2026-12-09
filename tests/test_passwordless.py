@@ -24,7 +24,7 @@ VALID_RULE = '''polkit.addRule(function(action, subject) {
 def _paths():
     uid = 1000
     return (
-        os.path.join(constants.POLKIT_RULES_DIR, f'50-aiodebian-gui-{uid}.rules'),
+        os.path.join(constants.POLKIT_RULES_DIR, f'50-aiodebian-gui-2-{uid}.rules'),
         os.path.join(constants.PASSWORDLESS_STATE_DIR, f'{uid}.rules'),
     )
 

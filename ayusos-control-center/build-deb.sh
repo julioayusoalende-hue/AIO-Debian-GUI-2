@@ -26,7 +26,7 @@ trap 'rm -rf "$STAGE"' EXIT
 cp -a package/. "$STAGE/"
 if [[ -n "$AIO_VERSION" ]]; then
     sed -i -e "s/^Version: .*/Version: $VERSION/" \
-        -e "s/^Depends: aio-debian-gui,/Depends: aio-debian-gui (>= $AIO_VERSION),/" \
+        -e "s/^Depends: aio-debian-gui-2,/Depends: aio-debian-gui-2 (>= $AIO_VERSION),/" \
         "$STAGE/DEBIAN/control"
 fi
 find "$STAGE" -name '__pycache__' -type d -prune -exec rm -rf -- {} +

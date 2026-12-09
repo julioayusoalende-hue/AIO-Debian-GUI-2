@@ -437,7 +437,7 @@ habilitar_sin_contrasena() {
             return 1
         }
     fi
-    rule_file="$POLKIT_RULES_DIR/50-aiodebian-gui-${uid}.rules"
+    rule_file="$POLKIT_RULES_DIR/50-aiodebian-gui-2-${uid}.rules"
     marcador="$PASSWORDLESS_STATE_DIR/${uid}.rules"
     temp=$(mktemp "$POLKIT_RULES_DIR/.aiodebian-gui-${uid}.XXXXXX") || {
         err "No se pudo crear la regla polkit."
@@ -484,7 +484,7 @@ EOF
 deshabilitar_sin_contrasena() {
     local uid rule_file marcador
     uid=$(pkexec_uid) || return 1
-    rule_file="$POLKIT_RULES_DIR/50-aiodebian-gui-${uid}.rules"
+    rule_file="$POLKIT_RULES_DIR/50-aiodebian-gui-2-${uid}.rules"
     marcador="$PASSWORDLESS_STATE_DIR/${uid}.rules"
     if ! rm -f -- "$rule_file" "$marcador"; then
         err "No se pudo quitar la autorización sin contraseña de AiO Debian GUI 2."

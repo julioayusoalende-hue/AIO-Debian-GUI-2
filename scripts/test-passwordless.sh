@@ -24,10 +24,10 @@ grep -Fq 'flatpak --user update -y' "$HELPER"
 grep -Fq '<allow_active>auth_admin</allow_active>' package/usr/share/polkit-1/actions/es.aiodebian.gui2.policy
 ! grep -Fq '<allow_active>yes</allow_active>' package/usr/share/polkit-1/actions/es.aiodebian.gui2.policy
 ! grep -Eq 'rm -f.*50-aiodebian-gui' package/DEBIAN/postinst
-grep -Fq 'rm -f /etc/polkit-1/rules.d/50-aiodebian-gui-*.rules' package/DEBIAN/prerm
+grep -Fq 'rm -f /etc/polkit-1/rules.d/50-aiodebian-gui-2-*.rules' package/DEBIAN/prerm
 grep -Fq 'rm -rf /var/lib/aio-debian-gui-2/passwordless' package/DEBIAN/prerm
 grep -Fq '/var/lib/aio-debian-gui-2/passwordless' package/DEBIAN/postinst
-grep -Fq '50-aiodebian-gui-*.rules' package/DEBIAN/postinst
+grep -Fq '50-aiodebian-gui-2-*.rules' package/DEBIAN/postinst
 python3 - "$GUI" <<'PY'
 import ast
 import sys
@@ -69,11 +69,11 @@ bash -c '
     }
     mkdir -p "$POLKIT_RULES_DIR"
     habilitar_sin_contrasena >/dev/null
-    test -s "$POLKIT_RULES_DIR/50-aiodebian-gui-1000.rules"
+    test -s "$POLKIT_RULES_DIR/50-aiodebian-gui-2-1000.rules"
     test -s "$PASSWORDLESS_STATE_DIR/1000.rules"
-    cmp "$POLKIT_RULES_DIR/50-aiodebian-gui-1000.rules" "$PASSWORDLESS_STATE_DIR/1000.rules"
+    cmp "$POLKIT_RULES_DIR/50-aiodebian-gui-2-1000.rules" "$PASSWORDLESS_STATE_DIR/1000.rules"
     deshabilitar_sin_contrasena >/dev/null
-    test ! -e "$POLKIT_RULES_DIR/50-aiodebian-gui-1000.rules"
+    test ! -e "$POLKIT_RULES_DIR/50-aiodebian-gui-2-1000.rules"
     test ! -e "$PASSWORDLESS_STATE_DIR/1000.rules"
 ' _ "$HELPER" "$TMP_POLKIT"
 echo "✔ regla Polkit y marcador persistente se crean y eliminan juntos"
@@ -82,7 +82,7 @@ echo "✔ regla Polkit y marcador persistente se crean y eliminan juntos"
 TMP_MIGRATE=$(mktemp -d)
 trap 'rm -rf -- "$TMP_POLKIT" "$TMP_MIGRATE"' EXIT
 mkdir -p "$TMP_MIGRATE/etc/polkit-1/rules.d"
-printf '%s\n' 'regla existente' > "$TMP_MIGRATE/etc/polkit-1/rules.d/50-aiodebian-gui-1000.rules"
+printf '%s\n' 'regla existente' > "$TMP_MIGRATE/etc/polkit-1/rules.d/50-aiodebian-gui-2-1000.rules"
 sed \
     -e "s|/etc/polkit-1/rules.d|$TMP_MIGRATE/etc/polkit-1/rules.d|g" \
     -e "s|/var/lib/aio-debian-gui-2/passwordless|$TMP_MIGRATE/var/lib/aio-debian-gui-2/passwordless|g" \
@@ -90,6 +90,6 @@ sed \
     -e 's/chown root:root/:/g' \
     package/DEBIAN/postinst > "$TMP_MIGRATE/postinst"
 sh "$TMP_MIGRATE/postinst" configure
-cmp "$TMP_MIGRATE/etc/polkit-1/rules.d/50-aiodebian-gui-1000.rules" \
+cmp "$TMP_MIGRATE/etc/polkit-1/rules.d/50-aiodebian-gui-2-1000.rules" \
     "$TMP_MIGRATE/var/lib/aio-debian-gui-2/passwordless/1000.rules"
 echo "✔ postinst migra reglas Polkit existentes al marcador persistente"

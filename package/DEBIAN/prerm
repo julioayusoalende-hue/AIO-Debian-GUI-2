@@ -10,7 +10,7 @@ case "${1:-}" in
             done
         fi
         # No dejar excepciones de Polkit ni su estado si se desinstala la app.
-        rm -f /etc/polkit-1/rules.d/50-aiodebian-gui-*.rules
+        rm -f /etc/polkit-1/rules.d/50-aiodebian-gui-2-*.rules
         rm -rf /var/lib/aio-debian-gui-2/passwordless
         ;;
 esac

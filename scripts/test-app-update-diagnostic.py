@@ -52,7 +52,7 @@ with patch("subprocess.run", return_value=process(1, err="Sin red")):
     assert mod.estado_actualizacion_app("flatpak", "2.0.6", APPID)["status"] == "unknown"
 
 with patch.object(mod, "obtener_release_actualizacion",
-                  return_value=("2.0.7", "x.AppImage", "url", "sha")):
+                  return_value=("2.0.7", "x.AppImage", "url", "sha", "sig")):
     assert mod.estado_actualizacion_app("appimage", "2.0.6", APPID)["status"] == "available"
     assert mod.estado_actualizacion_app("appimage", "2.0.7", APPID)["status"] == "current"
 
