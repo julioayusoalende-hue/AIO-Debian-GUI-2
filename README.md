@@ -1,22 +1,32 @@
 <div align="center">
 
-<img src="package/usr/share/icons/hicolor/256x256/apps/aio-debian-gui.png" width="112" height="112" alt="Icono de AiO Debian GUI">
+<img src="package/usr/share/icons/hicolor/256x256/apps/aio-debian-gui-2.png" width="112" height="112" alt="Icono de AiO Debian GUI 2">
 
-# AiO Debian GUI
+# AiO Debian GUI 2
 
 ### Tu sistema al día. El control, en tus manos.
 
 Mantenimiento, diagnóstico y copias de configuración para **Debian y Ubuntu**, desde una interfaz gráfica GTK.
 
-[![Estable](https://img.shields.io/github/v/release/julioayusoalende-hue/AIO-Debian-GUI?label=estable&color=C70036)](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest)
+[![Estable](https://img.shields.io/github/v/release/julioayusoalende-hue/AIO-Debian-GUI-2?label=estable&color=C70036)](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest)
 [![Formato DEB](https://img.shields.io/badge/formato-DEB-C70036)](#instalación)
 [![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-blue)](LICENSE)
 
-**[Descargar estable](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest)** · **[Instalar](#instalación)** · **[Guía de uso](docs/guia-de-uso.md)** · **[Ver novedades](CHANGELOG.md)**
+**[Descargar estable](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest)** · **[Instalar](#instalación)** · **[Guía de uso](docs/guia-de-uso.md)** · **[Ver novedades](CHANGELOG.md)** · **[Qué cambia respecto a la original](README-FORK-2.md)**
 
 </div>
 
 ---
+
+## Un fork para probar mejoras sin tocar la original
+
+AiO Debian GUI 2 es un fork de **AiO Debian GUI 1.6.19** creado para probar mejoras sin comprometer la app original, que sigue funcionando y se sigue manteniendo en su propio repositorio: [AIO-Debian-GUI](https://github.com/julioayusoalende-hue/AIO-Debian-GUI).
+
+- **Co-instalable con la original**: paquete `aio-debian-gui-2`, binario `aio-debian-gui-2`, configuración en `~/.config/aio-debian-gui-2`. No entra en conflicto con `aio-debian-gui`.
+- **AyusOS sigue incluyendo la app original**, no este fork.
+- Mejoras respecto a la 1.6.19: verificación GPG de `SHA256SUMS` en las actualizaciones, la acción de Polkit del reloj exige administrador, la descarga de Ghostty ya no se presenta como verificada, y la actualización de AyusOS sigue la disciplina APT del núcleo (simulación previa, sin eliminaciones, huella del plan).
+
+El detalle completo de los cambios está en [README-FORK-2.md](README-FORK-2.md).
 
 ## Menos comandos repetidos. Más claridad.
 
@@ -26,9 +36,9 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ## Capturas de pantalla
 
-![Configuración y mantenimiento de AiO Debian GUI 1.6.5](docs/capturas/mantenimiento-1.6.5.png)
+![Configuración y mantenimiento de AiO Debian GUI 2](docs/capturas/mantenimiento-1.6.5.png)
 
-![Acerca de AiO Debian GUI 1.6.5](docs/capturas/acerca-de-1.6.5.png)
+![Acerca de AiO Debian GUI 2](docs/capturas/acerca-de-1.6.5.png)
 
 <details>
 <summary><strong>Gestor de software, Apps recomendadas, Backup, GRUB y Branding AyusOS</strong></summary>
@@ -70,10 +80,17 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 | **Terminal** | Usar Bash, consultar la salida de mantenimiento, copiar y pegar, y aplicar o restaurar el diseño incluido de Fastfetch. |
 | **Preferencias** | Elegir español, inglés, francés o chino, apariencia clara u oscura y una interfaz simple. |
 
-### Lo nuevo en la 1.6.19
+### Lo nuevo en la 2.0.1
 
-- Ubuntu oculta las opciones de instalar AppIndicator, Blur my Shell, Dash to Dock y Tiling Shell.
-- Se detecta Flathub tanto en la instalación del sistema como en la del usuario para evitar ofrecer una configuración ya disponible.
+- La actualización de AyusOS (`ayusos_update.py`) sigue la disciplina APT del núcleo: comprobación de APT, simulación con `--no-remove`, bloqueo de planes que propongan eliminaciones, huella del plan verificada antes de instalar y verificación de la versión instalada.
+- La instantánea de Timeshift solo se da por creada cuando termina correctamente; si falla, la actualización continúa y lo avisa.
+
+### Lo nuevo en la 2.0.0
+
+- Fork separado y co-instalable con la original: paquete, binario, configuración, Polkit y servicio systemd con nombres `-2`.
+- Las actualizaciones por AppImage exigen `SHA256SUMS` **y** `SHA256SUMS.sig`, y la firma se verifica con `gpgv` contra el llavero del proyecto antes de confiar en ningún hash.
+- La acción de Polkit del reloj (`es.aiodebian.gui2.reloj`) exige administrador.
+- Ghostty ya no se abre como descarga verificada: se abre la página de releases y se avisa de comprobar el `.sha256` publicado.
 
 [Consultar el historial completo →](CHANGELOG.md)
 
@@ -81,17 +98,17 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ### Versión estable
 
-**Recomendada para el uso habitual.** La última estable publicada es **1.6.19**, disponible como paquete **DEB**, junto con `SHA256SUMS`.
+**Recomendada para el uso habitual.** La última estable publicada es **2.0.1**, disponible como paquete **DEB**, junto con `SHA256SUMS` y `SHA256SUMS.sig`.
 
-**[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest)**
+**[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest)**
 
 La serie actual se distribuye exclusivamente como DEB. El soporte para gestionar aplicaciones Flatpak, Snap o AppImage no significa que AiO se distribuya en esos formatos.
 
 ### Versiones testing
 
-Las pruebas se publican por separado como preversiones de la rama [`testing`](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/tree/testing). Incluyen los cambios en desarrollo y pueden contener errores.
+Las pruebas se publican por separado como preversiones. Incluyen los cambios en desarrollo y pueden contener errores.
 
-**[Consultar las publicaciones testing →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases?q=testing&expanded=true)**
+**[Consultar las publicaciones testing →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases?q=testing&expanded=true)**
 
 En el paquete DEB, selecciona **Testing** en **Preferencias → Canal de actualizaciones** y usa **Buscar actualizaciones** para consultar el repositorio firmado de pruebas. También puedes descargar las preversiones desde GitHub. Si vuelves a **Estable**, AiO esperará a una versión estable más reciente que la instalada.
 
@@ -99,26 +116,35 @@ En el paquete DEB, selecciona **Testing** en **Preferencias → Canal de actuali
 
 Compatible con **Debian 12 o superior** y **Ubuntu 24.04/26.04 LTS y 26.10**. Necesita una sesión gráfica; la programación utiliza systemd. Algunas tareas son específicas de cada distribución.
 
-### 1. Descarga el DEB
+### Opción recomendada: repositorio APT del fork
 
-Abre la [última release estable](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/releases/latest) y descarga el archivo `.deb`. Abre un terminal en la carpeta donde lo guardaste.
-
-### 2. Instala el paquete
-
-Para la versión 1.6.19:
+El fork publica su propio repositorio APT firmado en GitHub Pages. Para añadirlo:
 
 ```bash
-sudo apt install ./aio-debian-gui_1.6.19_all.deb
+sudo curl -fsSL -o /usr/share/keyrings/aio-debian-gui-2.gpg https://julioayusoalende-hue.github.io/AIO-Debian-GUI-2/aio-debian-gui-2.gpg
+printf '%s\n' 'Types: deb' 'URIs: https://julioayusoalende-hue.github.io/AIO-Debian-GUI-2' 'Suites: stable' 'Components: main' 'Architectures: all' 'Signed-By: /usr/share/keyrings/aio-debian-gui-2.gpg' | sudo tee /etc/apt/sources.list.d/aio-debian-gui-2.sources
+sudo apt update
+sudo apt install -y aio-debian-gui-2
+```
+
+### Opción alternativa: instalar el DEB de la release
+
+Abre la [última release estable](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest) y descarga el archivo `.deb`. Abre un terminal en la carpeta donde lo guardaste.
+
+Para la versión 2.0.1:
+
+```bash
+sudo apt install ./aio-debian-gui-2_2.0.1_all.deb
 ```
 
 APT instala las dependencias y el paquete configura el repositorio firmado del proyecto para futuras actualizaciones.
 
-### 3. Abre AiO
+### Abre AiO Debian GUI 2
 
 Búscalo en el menú de aplicaciones o ejecuta, como tu usuario habitual:
 
 ```bash
-aio-debian-gui
+aio-debian-gui-2
 ```
 
 Las tareas que lo necesitan solicitan autorización administrativa desde la aplicación.
@@ -126,23 +152,30 @@ Las tareas que lo necesitan solicitan autorización administrativa desde la apli
 <details>
 <summary><strong>Comprobar la integridad de la descarga</strong></summary>
 
-Descarga `SHA256SUMS` de la misma release y colócalo junto al DEB. Desde esa carpeta:
+Descarga `SHA256SUMS` y `SHA256SUMS.sig` de la misma release y colócalos junto al DEB. Desde esa carpeta, con el llavero del proyecto (descargable en https://julioayusoalende-hue.github.io/AIO-Debian-GUI-2/aio-debian-gui-2.gpg, o en `/usr/share/keyrings/aio-debian-gui-2.gpg` si ya instalaste el paquete):
 
 ```bash
+gpgv --keyring aio-debian-gui-2.gpg SHA256SUMS.sig SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 ```
 
-Comprueba que el archivo descargado aparece con resultado correcto antes de instalarlo.
+La firma debe ser válida con la clave de releases del fork (huella `512197AC8B584AABC35B9B551DA24F7883FECFB4`) y el archivo descargado debe aparecer con resultado correcto antes de instalarlo.
 
 </details>
 
+Para desinstalar el fork sin tocar la original:
+
+```bash
+sudo apt remove aio-debian-gui-2
+```
+
 ## Actualizaciones
 
-Usa **Menú → Buscar actualizaciones**, tu gestor de paquetes o estos comandos para actualizar únicamente AiO:
+Usa **Menú → Buscar actualizaciones**, tu gestor de paquetes o estos comandos para actualizar únicamente AiO Debian GUI 2:
 
 ```bash
 sudo apt update
-sudo apt install --only-upgrade aio-debian-gui
+sudo apt install --only-upgrade aio-debian-gui-2
 ```
 
 Cierra y vuelve a abrir la aplicación para cargar la versión nueva. El paquete utiliza la época Debian `1:` para permitir la actualización desde la numeración anterior; no necesitas añadirla al nombre del archivo descargado.
@@ -168,8 +201,8 @@ El diagnóstico puede pedir autorización para renovar los índices APT. Si se c
 ## Desarrollo y colaboración
 
 ```bash
-git clone https://github.com/julioayusoalende-hue/AIO-Debian-GUI.git
-cd AIO-Debian-GUI
+git clone https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2.git
+cd AIO-Debian-GUI-2
 ./scripts/check.sh
 ```
 
@@ -177,8 +210,8 @@ Las comprobaciones gráficas requieren PyGObject, GTK 3, VTE y una pantalla disp
 
 - [Guía de contribución](CONTRIBUTING.md): entorno, tests, estilo, flujo de trabajo, i18n, accesibilidad, empaquetado, GPG.
 - [Claves GPG y verificación](docs/gpg.md): firmar y comprobar paquetes DEB, repositorio APT e integración host.
-- [Comunicar un problema](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/issues): incluye versión de AiO, distribución, escritorio y pasos para reproducirlo. Retira credenciales de los registros antes de compartirlos.
-- [Consultar el código de testing](https://github.com/julioayusoalende-hue/AIO-Debian-GUI/tree/testing).
+- [Qué cambia respecto a la original](README-FORK-2.md): tabla de diferencias, mejoras aplicadas y estado de verificación del fork.
+- [Comunicar un problema](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/issues): incluye versión de AiO, distribución, escritorio y pasos para reproducirlo. Retira credenciales de los registros antes de compartirlos.
 - [Historial de cambios](CHANGELOG.md).
 
 <details>
@@ -194,4 +227,4 @@ El contador se aplica al paquete construido. Debian considera esa preversión an
 
 Desarrollado por **Julio Ayuso** · [GNU GPL v3 o posterior](LICENSE) · Sin garantía.
 
-Proyecto independiente del script de consola [aio-debian](https://github.com/julioayusoalende-hue/aio-debian).
+Fork de [AiO Debian GUI](https://github.com/julioayusoalende-hue/AIO-Debian-GUI) 1.6.19. Proyecto independiente del script de consola [aio-debian](https://github.com/julioayusoalende-hue/aio-debian).
