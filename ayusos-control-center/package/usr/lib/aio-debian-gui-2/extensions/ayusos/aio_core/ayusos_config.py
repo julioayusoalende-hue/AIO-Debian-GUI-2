@@ -1,7 +1,7 @@
 """Configuración unificada de AyusOS: /etc/ayusos/ayusos.conf + preferencias usuario.
 
 Esquema TOML tipado con validación, migración y fusión de prioridades:
-  defaults código < /etc/ayusos/ayusos.conf < ~/.config/aio-debian-gui/preferences.json
+  defaults código < /etc/ayusos/ayusos.conf < ~/.config/aio-debian-gui-2/preferences.json
 """
 
 import json
@@ -19,7 +19,7 @@ except ImportError:
 
 # Rutas
 SYSTEM_CONFIG_PATH = Path("/etc/ayusos/ayusos.conf")
-USER_CONFIG_DIR = Path.home() / ".config" / "aio-debian-gui"
+USER_CONFIG_DIR = Path.home() / ".config" / "aio-debian-gui-2"
 USER_PREFS_PATH = USER_CONFIG_DIR / "preferences.json"
 MARKER_ONBOARDING_DONE = Path("/var/lib/ayusos/onboarding-done")
 
@@ -283,7 +283,7 @@ def load_system_config() -> dict[str, Any]:
 
 
 def load_user_preferences() -> dict[str, Any]:
-    """Carga solo preferencias de usuario (~/.config/aio-debian-gui/preferences.json)."""
+    """Carga solo preferencias de usuario (~/.config/aio-debian-gui-2/preferences.json)."""
     return _load_json(USER_PREFS_PATH)
 
 
@@ -384,7 +384,7 @@ def get_profile_packages(profile: str) -> list[str]:
 
 
 def get_recommended_apps_for_profile(profile: str) -> list[str]:
-    """IDs de apps recomendadas (aio-debian-gui) para un perfil."""
+    """IDs de apps recomendadas (aio-debian-gui-2) para un perfil."""
     base = ["vlc", "gimp", "celluloid", "btop", "flameshot", "htop"]
     extra = {
         "development": ["code", "git", "kitty", "ghostty"],

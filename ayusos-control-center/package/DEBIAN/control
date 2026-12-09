@@ -7,9 +7,9 @@ Depends: aio-debian-gui-2, aio-debian-gui-2-software-manager, python3, python3-g
 Recommends: calamares, timeshift
 Maintainer: Julio Ayuso <epdc@msn.com>
 Homepage: https://github.com/julioayusoalende-hue/AyusOS-Linux
-Description: Integración de AyusOS en aio-debian-gui
+Description: Integración de AyusOS en aio-debian-gui-2
  Añade el Centro de Control de AyusOS, onboarding de primer arranque,
  pestañas de actualización, snapshots, diagnósticos y apariencia,
  modo de recuperación, servicios de mantenimiento,
  aplicador de preferencias y el módulo Calamares de configuración inicial.
- El núcleo aio-debian-gui permanece independiente de la distribución.
+ El núcleo aio-debian-gui-2 permanece independiente de la distribución.

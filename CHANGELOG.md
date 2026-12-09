@@ -9,6 +9,10 @@
   longitud, descarga la AppImage calculando su SHA-1 y solo la guarda
   (ejecutable, en Descargas) y la abre si el hash coincide. Si algo
   no cuadra, se descarta la descarga y no se abre nada.
+- Control-center del fork: todas las referencias internas a la app
+  original (helper, scheduler, configuración de usuario, schedules,
+  passwordless, binario e icono) apuntan ahora a las rutas `-2`, así
+  que probar el fork ya no toca el estado de la original.
 
 ## 2.0.3
 

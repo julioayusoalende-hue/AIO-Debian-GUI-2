@@ -1,4 +1,4 @@
-# Integración AyusOS ↔ aio-debian-gui
+# Integración AyusOS ↔ aio-debian-gui-2
 
 ## Arquitectura
 
@@ -6,10 +6,10 @@ La integración está separada en dos paquetes independientes:
 
 | Paquete | Responsabilidad |
 |---------|-----------------|
-| `aio-debian-gui` | Core agnóstico, mantenimiento, software, backup, salud, hook de extensiones |
+| `aio-debian-gui-2` | Core agnóstico, mantenimiento, software, backup, salud, hook de extensiones |
 | `ayusos-control-center` 1.4.6 | Onboarding, branding, pestañas AyusOS, gestor de software, helper privilegiado, servicios, Calamares, aplicador de preferencias, autorización multi-usuario, backup/restauración de identidad, perfil de apps AyusOS y actualización asistida |
 
-Esto permite actualizar aio-debian-gui sin modificar la integración AyusOS.
+Esto permite actualizar aio-debian-gui-2 sin modificar la integración AyusOS.
 
 ## Hook de extensiones
 
@@ -53,7 +53,7 @@ ayusos-control-center/
 │   └── usr/
 │       ├── bin/ayusos-onboarding-graphical
 │       ├── lib/calamares/modules/ayusos-aio-setup/
-│       ├── lib/aio-debian-gui/extensions/ayusos/
+│       ├── lib/aio-debian-gui-2/extensions/ayusos/
 │       │   ├── extension.py
 │       │   ├── branding.py
 │       │   ├── pages.py
@@ -92,8 +92,8 @@ ayusos-control-center/
 
 1. Calamares escribe `/etc/ayusos/ayusos.conf` con el preset elegido.
 2. GDM desactiva `gnome-initial-setup`.
-3. `ayusos-onboarding.service` detecta la sesión gráfica y lanza `aio-debian-gui --onboarding-only`.
-4. El wizard guarda las elecciones en `~/.config/aio-debian-gui/preferences.json`.
+3. `ayusos-onboarding.service` detecta la sesión gráfica y lanza `aio-debian-gui-2 --onboarding-only`.
+4. El wizard guarda las elecciones en `~/.config/aio-debian-gui-2/preferences.json`.
 5. El launcher marca `/var/lib/ayusos/onboarding-done`.
 6. `ayusos-aio-inicial.service` (ordenado después del onboarding) ejecuta `ayusos-aplicar-onboarding`.
 7. El aplicador configura repos, Flatpak, kernel, NVIDIA, apps, extensiones, mantenimiento y apariencia.
@@ -219,7 +219,7 @@ dpkg -l | grep -E 'aio-debian-gui|ayusos-control-center'
 
 python3 - <<'PY'
 import sys
-sys.path.insert(0, '/usr/lib/aio-debian-gui')
+sys.path.insert(0, '/usr/lib/aio-debian-gui-2')
 from aio_core.extensions import load_extensions
 print([e.name for e in load_extensions()])
 PY

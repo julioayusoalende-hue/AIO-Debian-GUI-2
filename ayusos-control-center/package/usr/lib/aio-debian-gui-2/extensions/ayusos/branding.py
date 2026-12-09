@@ -75,4 +75,4 @@ def titulo_aplicacion() -> str:
 
 
 def icono_aplicacion() -> str:
-    return "ayusos-control-center" if es_ayusos() else "aio-debian-gui"
+    return "ayusos-control-center" if es_ayusos() else "aio-debian-gui-2"

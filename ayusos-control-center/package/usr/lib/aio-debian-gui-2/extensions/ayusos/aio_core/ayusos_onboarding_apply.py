@@ -19,8 +19,8 @@ from pathlib import Path
 
 from .ayusos_config import APP_PROFILES, AYUSOS_ACCENT, SYSTEM_DEFAULTS, installed_gnome_tasks
 
-HELPER = "/usr/lib/aio-debian-gui/aio-debian-gui-helper"
-SCHEDULER = "/usr/lib/aio-debian-gui/aio_core/scheduler.py"
+HELPER = "/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper"
+SCHEDULER = "/usr/lib/aio-debian-gui-2/aio_core/scheduler.py"
 AptEnv = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C", "DEBIAN_FRONTEND": "noninteractive"}
 REBOOT_MARKER = Path("/var/lib/ayusos/reboot-required")
 
@@ -37,7 +37,7 @@ def _merge(base, override):
 
 def load_preferences(username):
     home = Path(pwd.getpwnam(username).pw_dir)
-    path = home / ".config" / "aio-debian-gui" / "preferences.json"
+    path = home / ".config" / "aio-debian-gui-2" / "preferences.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

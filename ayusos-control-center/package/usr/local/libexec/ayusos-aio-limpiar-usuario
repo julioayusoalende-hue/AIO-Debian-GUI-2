@@ -16,7 +16,7 @@ fi
 }
 
 POLKIT_RULES_DIR=/etc/polkit-1/rules.d
-PASSWORDLESS_STATE_DIR=/var/lib/aio-debian-gui/passwordless
+PASSWORDLESS_STATE_DIR=/var/lib/aio-debian-gui-2/passwordless
 state=/var/lib/ayusos
 removed_uid=""
 

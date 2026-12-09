@@ -35,7 +35,7 @@ if ! [[ "$uid" =~ ^[1-9][0-9]*$ ]] || ! grep -Fxq -- "$uid" "$state/aio-usuarios
     echo 'El usuario del asistente no figura como administrador autorizado.' >&2
     exit 1
 fi
-config="/etc/aio-debian-gui/schedules/$uid.json"
+config="/etc/aio-debian-gui-2/schedules/$uid.json"
 if [[ ! -e "$state/onboarding-applied" || ! -f "$config" ]]; then
     if /usr/local/libexec/ayusos-aplicar-onboarding "$uid"; then
         :
@@ -58,10 +58,10 @@ esac
 touch "$state/onboarding-applied"
 
 if [[ "$enabled" == True ]]; then
-    systemctl start "aio-debian-gui-maintenance@$uid.service"
+    systemctl start "aio-debian-gui-2-maintenance@$uid.service"
     /usr/bin/python3 -I -c \
         'import json,sys; sys.exit(json.load(open(sys.argv[1]))["status"] != "success")' \
-        "/var/lib/aio-debian-gui/schedules/$uid.json"
+        "/var/lib/aio-debian-gui-2/schedules/$uid.json"
 fi
 touch "$state/aio-inicial"
 if "$reboot_requested"; then

@@ -1,6 +1,6 @@
 # ayusos-control-center
 
-Integración independiente de AyusOS Linux en `aio-debian-gui`.
+Integración independiente de AyusOS Linux en `aio-debian-gui-2`.
 
 ## Contenido
 
@@ -58,7 +58,7 @@ cuando está activo `ayusos-recovery`.
 
 ## Arquitectura
 
-El core `aio-debian-gui` solo conoce el contrato `Extension`. Este paquete vive en:
+El core `aio-debian-gui-2` solo conoce el contrato `Extension`. Este paquete vive en:
 
 ```
 /usr/lib/aio-debian-gui-2/extensions/ayusos/

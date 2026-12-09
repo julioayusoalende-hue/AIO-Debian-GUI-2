@@ -336,7 +336,7 @@ class DesktopIntegrationTests(unittest.TestCase):
             initial = root / "initial"
             initial.write_text((package / "usr/local/libexec/ayusos-aio-inicial").read_text()
                                .replace("/var/lib/ayusos", str(state))
-                               .replace("/etc/aio-debian-gui/schedules", str(schedules))
+                               .replace("/etc/aio-debian-gui-2/schedules", str(schedules))
                                .replace("/usr/local/libexec/ayusos-aplicar-onboarding", str(applicator)))
             applied = subprocess.run(["bash", str(initial)], capture_output=True, text=True, timeout=5)
             self.assertEqual(applied.returncode, 0, applied.stderr)

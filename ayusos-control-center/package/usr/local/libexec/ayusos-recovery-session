@@ -3,7 +3,7 @@
 set -eu
 case " $(cat /proc/cmdline 2>/dev/null || true) " in
     *" ayusos-recovery "*)
-        exec /usr/bin/aio-debian-gui
+        exec /usr/bin/aio-debian-gui-2
         ;;
 esac
 exit 0

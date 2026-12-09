@@ -114,7 +114,7 @@ def check_grub_btrfs() -> tuple[bool, str]:
 def check_ayusos_packages() -> tuple[bool, str]:
     """Verifica paquetes esenciales de AyusOS instalados."""
     essential = [
-        "ayusos-release", "ayusos-branding", "aio-debian-gui",
+        "ayusos-release", "ayusos-branding", "aio-debian-gui-2",
         "timeshift", "google-chrome-stable", "gnome-terminal",
         "grub-btrfsd", "btrfs-progs",
     ]
@@ -195,7 +195,7 @@ EXTENSIONES_INCLUIDAS = {
 }
 EXTENSIONES_SISTEMA = Path("/usr/share/gnome-shell/extensions")
 DCONF_AYUSOS = Path("/etc/dconf/db/local.d/20-ayusos-extensions")
-ESTADO_MANTENIMIENTO = Path("/var/lib/aio-debian-gui/schedules")
+ESTADO_MANTENIMIENTO = Path("/var/lib/aio-debian-gui-2/schedules")
 
 
 def _uid_solicitante() -> str:

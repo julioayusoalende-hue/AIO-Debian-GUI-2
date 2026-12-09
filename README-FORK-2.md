@@ -70,14 +70,24 @@ no duplica la entrada de GRUB si la original ya está instalada.
    pero no se activa; las pestañas AyusOS solo aparecen en AyusOS. Los
    tests cubren el descubrimiento real con `AIO_EXTENSIONS_DIR`.
 
+6. **Control-center del fork gestiona la app del fork**: todas las
+   referencias internas a la app original (helper, scheduler,
+   configuración de usuario, schedules, passwordless, binario e icono)
+   apuntan ahora a las rutas `-2`, así que probar el fork ya no toca
+   el estado de la original. Los scripts de inicio de sesión de
+   AyusOS (`ayusos-aio-inicial`, `ayusos-aio-autorizar`,
+   `ayusos-aio-limpiar-usuario`) gestionan también la app `-2`.
+
 ## Lo que NO se ha tocado en este fork
 
 - `ayusos-control-center/`: el código se deja como en la original,
   salvo la mejora de `ayusos_update.py` (disciplina APT con
   `--no-remove` y simulación previa, comprobar el retorno de Timeshift
   y quitar el gancho de test `AIO_TEST_AYUSOS_UPDATE`, commit `97bb449`,
-  en `main`) y la ruta de instalación de la extensión, que ahora es la
-  `-2` para que la GUI del fork la descubra.
+  en `main`), la ruta de instalación de la extensión, que ahora es la
+  `-2` para que la GUI del fork la descubra, y las referencias internas
+  a la app, que ahora apuntan a las rutas `-2` para que el
+  control-center del fork gestione la app del fork.
 
 ## Cómo probarlo sin tocar la original
 

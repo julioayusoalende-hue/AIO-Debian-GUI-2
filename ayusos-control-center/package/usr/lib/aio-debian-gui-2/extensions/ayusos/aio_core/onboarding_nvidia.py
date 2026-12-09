@@ -5,7 +5,7 @@ import os
 import re
 import subprocess
 
-HELPER = "/usr/lib/aio-debian-gui/aio-debian-gui-helper"
+HELPER = "/usr/lib/aio-debian-gui-2/aio-debian-gui-2-helper"
 REQUEST = "##AYUSOS-NVIDIA:"
 RESULT = "##AYUSOS-NVIDIA-EXIT:"
 SYSTEM_ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8",
