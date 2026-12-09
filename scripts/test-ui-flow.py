@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Flujos GTK de selección, diagnóstico, resultados y adaptación, sin mantenimiento real."""
+import hashlib
 import importlib.machinery
 import importlib.util
 import os
@@ -8,7 +9,7 @@ import tempfile
 import time
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 import gi
 
@@ -148,6 +149,74 @@ with patch.object(app.urllib.request, 'urlopen') as request:
 with patch.object(app.urllib.request, 'urlopen', side_effect=app.urllib.error.HTTPError(
         app.GHOSTTY_APPIMAGE_RELEASES, 403, 'Forbidden', {}, None)):
     assert app.url_appimage_ghostty('x86_64') == f'{app.GHOSTTY_APPIMAGE_RELEASES}/latest'
+
+# Verificación automática de la AppImage de Ghostty con el .zsync publicado.
+contenido_ghostty = b'contenido-falso-de-appimage' * 10
+sha1_ghostty = hashlib.sha1(contenido_ghostty).hexdigest()
+cabecera_zsync = (
+    'zsync: 0.6.2\n'
+    'Filename: Ghostty-1.4.0-x86_64.AppImage\n'
+    'Blocksize: 2048\n'
+    f'Length: {len(contenido_ghostty)}\n'
+    'Hash-Lengths: 2,2,5\n'
+    'URL: Ghostty-1.4.0-x86_64.AppImage\n'
+    f'SHA-1: {sha1_ghostty}\n'
+    '\n'
+)
+assert app.leer_sha1_zsync(cabecera_zsync.encode()) == (
+    sha1_ghostty, len(contenido_ghostty), 'Ghostty-1.4.0-x86_64.AppImage')
+# Tras la cabecera vienen checksums binarios: no deben romper el parseo.
+assert app.leer_sha1_zsync(cabecera_zsync.encode() + b'\x00\xa3\xff' * 50) == (
+    sha1_ghostty, len(contenido_ghostty), 'Ghostty-1.4.0-x86_64.AppImage')
+
+for cabecera_mala in (
+    cabecera_zsync.replace(f'SHA-1: {sha1_ghostty}\n', ''),
+    cabecera_zsync.replace(sha1_ghostty, 'xyz'),
+    cabecera_zsync.replace(f'Length: {len(contenido_ghostty)}\n', ''),
+    cabecera_zsync.replace('Ghostty-1.4.0-x86_64.AppImage', '../Ghostty-1.4.0-x86_64.AppImage'),
+):
+    try:
+        app.leer_sha1_zsync(cabecera_mala.encode())
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('leer_sha1_zsync aceptó una cabecera .zsync inválida')
+
+url_ghostty = (
+    'https://github.com/pkgforge-dev/ghostty-appimage/releases/download/v1.4.0/'
+    'Ghostty-1.4.0-x86_64.AppImage'
+)
+
+def _respuestas_ghostty(cabecera):
+    zsync_resp = MagicMock()
+    zsync_resp.__enter__.return_value = zsync_resp
+    zsync_resp.read.return_value = cabecera.encode()
+    appimage_resp = MagicMock()
+    appimage_resp.__enter__.return_value = appimage_resp
+    appimage_resp.read.side_effect = [contenido_ghostty, b'']
+    def _urlopen(peticion, timeout=None):
+        return zsync_resp if peticion.full_url.endswith('.zsync') else appimage_resp
+    return _urlopen
+
+with tempfile.TemporaryDirectory() as tmp:
+    with patch.object(app.urllib.request, 'urlopen', side_effect=_respuestas_ghostty(cabecera_zsync)):
+        destino, sha1_devuelto = app.descargar_appimage_ghostty_verificado(
+            url_ghostty, directorio_descargas=tmp)
+    assert sha1_devuelto == sha1_ghostty
+    assert Path(destino).read_bytes() == contenido_ghostty
+    assert os.stat(destino).st_mode & 0o777 == 0o755
+    assert list(Path(tmp).iterdir()) == [Path(destino)]
+
+    # Hash distinto: se rechaza y no queda ningún resto en Descargas.
+    with patch.object(app.urllib.request, 'urlopen', side_effect=_respuestas_ghostty(
+            cabecera_zsync.replace(sha1_ghostty, '0' * 40))):
+        try:
+            app.descargar_appimage_ghostty_verificado(url_ghostty, directorio_descargas=tmp)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError('descargar_appimage_ghostty_verificado aceptó un SHA-1 distinto')
+    assert list(Path(tmp).iterdir()) == [Path(destino)]
 
 for distro, version, texto in (('debian', '13', 'Debian 13'), ('ubuntu', '26.04', 'Ubuntu 26.04')):
     filas = [('Sistema', texto), ('Arquitectura', 'amd64')]

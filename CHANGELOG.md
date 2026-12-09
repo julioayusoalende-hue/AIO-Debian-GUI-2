@@ -1,5 +1,15 @@
 # Cambios
 
+## 2.0.4
+
+- Ghostty: la AppImage se descarga y se verifica automáticamente
+  antes de abrirla. El publicador no publica `.sha256`; cada release
+  trae la AppImage y su `.zsync`, cuya cabecera trae el SHA-1 del
+  archivo completo. AiO descarga el `.zsync`, comprueba nombre y
+  longitud, descarga la AppImage calculando su SHA-1 y solo la guarda
+  (ejecutable, en Descargas) y la abre si el hash coincide. Si algo
+  no cuadra, se descarta la descarga y no se abre nada.
+
 ## 2.0.3
 
 - Extensión AyusOS: se instala en

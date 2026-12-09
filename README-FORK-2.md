@@ -46,9 +46,13 @@ no duplica la entrada de GRUB si la original ya está instalada.
      firma con otra huella.
 2. **Polkit del reloj**: `es.aiodebian.gui2.reloj` pasa de
    `allow_active=yes` a `auth_admin`.
-3. **Ghostty**: ya no se abre la descarga directa como si estuviera
-   verificada. Se abre la página de releases y se avisa de comprobar
-   el `.sha256` publicado antes de ejecutarla.
+3. **Ghostty**: la AppImage se descarga y se verifica automáticamente
+   antes de abrirla. El publicador no publica ningún `.sha256`: cada
+   release trae la AppImage y su `.zsync`, cuya cabecera trae el SHA-1
+   del archivo completo. AiO descarga el `.zsync`, comprueba nombre y
+   longitud, descarga la AppImage calculando su SHA-1 y solo la guarda
+   (ejecutable, en Descargas) y la abre si el hash coincide. Si algo
+   no cuadra, se descarta la descarga y no se abre nada.
 
 4. **Secret Service cifrado**: la clave del navegador ya no viaja en
    texto plano por el bus de sesión (`browser_secrets.py`). La sesión es
