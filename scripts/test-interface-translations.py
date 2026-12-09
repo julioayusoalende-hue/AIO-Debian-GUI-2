@@ -59,7 +59,7 @@ essential = (
     "Guía de integración del anfitrión",
     "Puedes instalar una integración nueva automáticamente con autorización de administrador. Para actualizar una integración existente, sigue la guía manual.",
     "Instalar integración automáticamente",
-    "Se instalarán en el anfitrión el asistente privilegiado, la política Polkit y el programador de esta versión. Solo continúa si confías en esta aplicación. Se solicitará autorización de administrador.",
+    "Se instalarán en el anfitrión el asistente privilegiado, la política Polkit y el programador de esta versión, y quedarán instalados aunque luego elimines esta aplicación. Solo continúa si confías en esta aplicación. Se solicitará autorización de administrador.",
     "No se pudo instalar la integración.", "Integración instalada",
     "La integración se ha instalado. Comprueba el estado de la programación.",
     "La integración instala el asistente, la política Polkit y el programador en el sistema anfitrión. La aplicación no ejecuta estos comandos por ti.",
