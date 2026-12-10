@@ -1,5 +1,9 @@
 # Cambios
 
+## 2.0.6
+
+- CI: acciones actualizadas a Node 24 (checkout y upload-artifact a v7, download-artifact a v8); ya no hay avisos de Node.js 20 en desuso.
+
 ## 2.0.5
 
 - Helper de extensiones: antes de cargar un `helper.sh`, el helper
