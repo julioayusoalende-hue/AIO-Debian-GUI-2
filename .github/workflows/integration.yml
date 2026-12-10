@@ -1,3 +1,4 @@
+
 name: Integration Tests
 
 on:
@@ -24,7 +25,7 @@ jobs:
       ayusos-version: ${{ steps.build.outputs.ayusos-version }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Build .deb packages
         id: build
@@ -40,7 +41,7 @@ jobs:
           echo "ayusos-version=$AYUSOS_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Upload .deb artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: aio-debian-gui-deb
           path: dist/*.deb
@@ -61,10 +62,10 @@ jobs:
           - debian-13
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download .deb artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: aio-debian-gui-deb
           path: dist
@@ -234,7 +235,7 @@ jobs:
           docker rm -f "${{ steps.container.outputs.container-name }}" 2>/dev/null || true
 
       - name: Upload logs and report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: integration-logs-${{ matrix.os }}
@@ -249,7 +250,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Download all logs
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: integration-logs-*
           path: all-logs
@@ -277,7 +278,7 @@ jobs:
           } | tee summary.md
 
       - name: Upload summary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: integration-summary
           path: summary.md
