@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 from contextlib import contextmanager, suppress
-from datetime import UTC, datetime
+from datetime import datetime, timezone  # UTC es 3.11+; timezone.utc es el mismo objeto
 from html import escape
 from pathlib import Path
 
@@ -536,7 +536,7 @@ def run_schedule(uid):
     pwd.getpwuid(int(uid))
     config = validate_config(config)
     errors = {}
-    result = {'started': datetime.now(UTC).isoformat(), 'finished': None,
+    result = {'started': datetime.now(timezone.utc).isoformat(), 'finished': None,
               'status': 'running', 'detail': '', 'reboot_required': False, 'tasks': dict.fromkeys(config['tasks'], 'not-run')}
     path = STATE_DIR / (uid + '.json')
 
@@ -547,7 +547,7 @@ def run_schedule(uid):
 
     def finish(state, detail, private_detail=""):
         archive_previous()
-        result.update(status=state, detail=detail, finished=datetime.now(UTC).isoformat())
+        result.update(status=state, detail=detail, finished=datetime.now(timezone.utc).isoformat())
         _archive_result(uid, {**result, 'errors': errors,
                               'detail': private_detail or detail})
         _atomic(path, json.dumps(result) + '\n')
