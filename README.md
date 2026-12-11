@@ -154,7 +154,7 @@ chmod +x aio-debian-gui-2_2.0.6_x86_64.AppImage
 ./aio-debian-gui-2_2.0.6_x86_64.AppImage
 ```
 
-Funciona en Debian 12 o superior y Ubuntu 22.04 o superior (x86_64) sin instalar nada. La app se actualiza sola desde su propio menú, verificando la firma GPG de `SHA256SUMS` antes de descargar la nueva versión. Las operaciones que necesitan privilegios piden la contraseña con el diálogo genérico de Polkit; para la integración completa con el sistema (ayudante, acción Polkit y servicio systemd), la propia app ofrece instalarla desde su menú. El centro de control de AyusOS sigue siendo solo DEB.
+Funciona en Debian 13 o superior y Ubuntu 24.04 o superior (x86_64) sin instalar nada. La app se actualiza sola desde su propio menú, verificando la firma GPG de `SHA256SUMS` antes de descargar la nueva versión. Las operaciones que necesitan privilegios piden la contraseña con el diálogo genérico de Polkit; para la integración completa con el sistema (ayudante, acción Polkit y servicio systemd), la propia app ofrece instalarla desde su menú. El centro de control de AyusOS sigue siendo solo DEB.
 
 ### Opción alternativa: instalar el DEB de la release
 

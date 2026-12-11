@@ -7,8 +7,11 @@
 # Requiere: linuxdeploy, linuxdeploy-plugin-gtk (script .sh) y appimagetool
 # (variables LINUXDEPLOY, LINUXDEPLOY_PLUGIN_GTK y APPIMAGETOOL o en el
 # PATH), python3 con python3-gi, gir1.2-gtk-3.0, gir1.2-vte-2.91,
-# python3-apt y zsync. Se construye sobre Ubuntu 22.04 para que el AppImage
-# funcione en Debian 12, Ubuntu 22.04 y posteriores (glibc antigua).
+# python3-apt y zsync. Se construye sobre Ubuntu 24.04: la app exige
+# Python 3.11+ (datetime.UTC) y el lint del proyecto lo impone (ruff
+# UP017), así que Ubuntu 22.04 (Python 3.10) no sirve de base. El
+# AppImage resultante funciona en Debian 13, Ubuntu 24.04 y posteriores
+# (glibc 2.39+); en Debian 12 se usa el DEB con el repositorio APT.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 022
