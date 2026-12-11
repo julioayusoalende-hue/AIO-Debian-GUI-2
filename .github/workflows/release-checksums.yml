@@ -1,8 +1,7 @@
 name: Update release checksums
 
-# Fork AiO Debian GUI 2: SHA256SUMS cubre los .deb de la release y el
-# AppImage si lo hay (la app se distribuye como DEB; no hay AppImage
-# propio todavía). Se firma con GPG.
+# Fork AiO Debian GUI 2: SHA256SUMS cubre los .deb, el AppImage y su
+# .zsync de la release. Se firma con GPG.
 # Secretos que debe configurar Julio en el repo del fork:
 #   GPG_PRIVATE_KEY: clave privada de firma (armored, sin exponerla en logs)
 #   GPG_KEY_ID:      huella / ID de esa clave
@@ -39,8 +38,9 @@ jobs:
           gh release download "$RELEASE_TAG" --dir "$WORK_DIR" --pattern '*.deb'
           # AppImage opcional: solo si la release lo incluye.
           gh release download "$RELEASE_TAG" --dir "$WORK_DIR" --pattern '*.AppImage' || true
+          gh release download "$RELEASE_TAG" --dir "$WORK_DIR" --pattern '*.zsync' || true
           cd "$WORK_DIR"
-          mapfile -t ASSETS < <(ls -1 *.deb; ls -1 *.AppImage 2>/dev/null || true)
+          mapfile -t ASSETS < <(ls -1 *.deb; ls -1 *.AppImage 2>/dev/null || true; ls -1 *.zsync 2>/dev/null || true)
           [[ ${#ASSETS[@]} -gt 0 ]] || { echo "La release no contiene .deb" >&2; exit 2; }
           sha256sum "${ASSETS[@]}" > SHA256SUMS
           sha256sum --check SHA256SUMS

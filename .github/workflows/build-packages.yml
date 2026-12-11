@@ -48,8 +48,49 @@ jobs:
             dist/SHA256SUMS
           if-no-files-found: error
 
+  appimage:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install AppImage build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-vte-2.91 python3-apt librsvg2-common zsync xvfb xauth desktop-file-utils appstream
+          mkdir -p /tmp/appimage-tools
+          cd /tmp/appimage-tools
+          curl -sSfL -o linuxdeploy-x86_64.AppImage https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -sSfL -o linuxdeploy-plugin-gtk.sh https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/master/linuxdeploy-plugin-gtk.sh
+          curl -sSfL -o appimagetool-x86_64.AppImage https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x linuxdeploy-x86_64.AppImage linuxdeploy-plugin-gtk.sh appimagetool-x86_64.AppImage
+          ./linuxdeploy-x86_64.AppImage --appimage-extract >/dev/null
+          mv squashfs-root linuxdeploy-root
+          ./appimagetool-x86_64.AppImage --appimage-extract >/dev/null
+          mv squashfs-root appimagetool-root
+      - name: Build AppImage
+        env:
+          LINUXDEPLOY: /tmp/appimage-tools/linuxdeploy-root/usr/bin/linuxdeploy
+          LINUXDEPLOY_PLUGIN_GTK: /tmp/appimage-tools/linuxdeploy-plugin-gtk.sh
+          APPIMAGETOOL: /tmp/appimage-tools/appimagetool-root/usr/bin/appimagetool
+        run: bash scripts/build-appimage.sh
+      - name: Smoke test AppImage
+        run: |
+          set -euo pipefail
+          chmod +x dist/*.AppImage
+          ./dist/aio-debian-gui-2_*_x86_64.AppImage --appimage-extract >/dev/null
+          # La app debe detectar el formato AppImage dentro del paquete.
+          APPDIR="$PWD/squashfs-root" squashfs-root/usr/bin/python3 -c "import sys; sys.path.insert(0, 'squashfs-root/usr/lib/aio-debian-gui-2'); from aio_core.constants import formato_actualizacion; assert formato_actualizacion() == 'appimage', formato_actualizacion()"
+          # La interfaz arranca y se mantiene abierta bajo Xvfb.
+          xvfb-run -a timeout 20 ./squashfs-root/AppRun || test $? -eq 124
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aio-debian-gui-appimage
+          path: |
+            dist/*.AppImage
+            dist/*.zsync
+          if-no-files-found: error
+
   publish:
-    needs: build
+    needs: [build, appimage]
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: ubuntu-24.04
     permissions:
@@ -61,6 +102,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: aio-debian-gui-deb
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: aio-debian-gui-appimage
           path: dist
       - name: Publish GitHub Release
         env:
@@ -75,11 +120,15 @@ jobs:
           ayusos_files=(ayusos-control-center_*_all.deb)
           [[ "${#ayusos_files[@]}" -eq 1 && "${ayusos_files[0]}" == "ayusos-control-center_${version}_all.deb" ]]
           [[ "$(dpkg-deb -f "${ayusos_files[0]}" Version)" == "$version" ]]
+          appimage_files=(aio-debian-gui-2_*_x86_64.AppImage)
+          [[ "${#appimage_files[@]}" -eq 1 && "${appimage_files[0]}" == "aio-debian-gui-2_${version}_x86_64.AppImage" ]]
+          zsync_files=(aio-debian-gui-2-x86_64.AppImage.zsync)
+          [[ "${#zsync_files[@]}" -eq 1 ]]
           previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
           # Sin releases previas la API devuelve un error 404: no hay versión anterior.
           if [[ "$previous" != v[0-9]* ]]; then previous=""; fi
           python3 ../scripts/release-notes.py ../CHANGELOG.md "$previous" "$version" > release-notes.md
           grep -q '[^[:space:]]' release-notes.md
-          gh release create "v$version" "${files[0]}" "${ayusos_files[0]}" SHA256SUMS \
+          gh release create "v$version" "${files[0]}" "${ayusos_files[0]}" "${appimage_files[0]}" "${zsync_files[0]}" SHA256SUMS \
             --target "$GITHUB_SHA" --title "AiO Debian GUI 2 $version" \
             --notes-file release-notes.md --latest
