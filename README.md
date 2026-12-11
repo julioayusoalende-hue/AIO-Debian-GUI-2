@@ -120,7 +120,7 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest)**
 
-La serie actual se distribuye exclusivamente como DEB. El soporte para gestionar aplicaciones Flatpak, Snap o AppImage no significa que AiO se distribuya en esos formatos.
+A partir de la versión 2.0.6, cada release estable incluye además un AppImage portátil (`aio-debian-gui-2_<versión>_x86_64.AppImage`) con su archivo `.zsync` para actualizaciones delta. El canal Testing sigue siendo solo DEB.
 
 ### Versiones testing
 
@@ -144,6 +144,17 @@ printf '%s\n' 'Types: deb' 'URIs: https://julioayusoalende-hue.github.io/AIO-Deb
 sudo apt update
 sudo apt install -y aio-debian-gui-2
 ```
+
+### Opción portátil: AppImage
+
+Descarga `aio-debian-gui-2_<versión>_x86_64.AppImage` desde la [última release estable](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest), dale permiso de ejecución y ejecútalo:
+
+```bash
+chmod +x aio-debian-gui-2_2.0.6_x86_64.AppImage
+./aio-debian-gui-2_2.0.6_x86_64.AppImage
+```
+
+Funciona en Debian 12 o superior y Ubuntu 22.04 o superior (x86_64) sin instalar nada. La app se actualiza sola desde su propio menú, verificando la firma GPG de `SHA256SUMS` antes de descargar la nueva versión. Las operaciones que necesitan privilegios piden la contraseña con el diálogo genérico de Polkit; para la integración completa con el sistema (ayudante, acción Polkit y servicio systemd), la propia app ofrece instalarla desde su menú. El centro de control de AyusOS sigue siendo solo DEB.
 
 ### Opción alternativa: instalar el DEB de la release
 

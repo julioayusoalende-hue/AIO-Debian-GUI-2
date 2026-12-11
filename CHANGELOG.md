@@ -2,6 +2,7 @@
 
 ## 2.0.6
 
+- AppImage portátil: cada release estable incluye `aio-debian-gui-2_<versión>_x86_64.AppImage` con su `.zsync` para actualizaciones delta; la app detecta el formato y se actualiza sola verificando la firma GPG de `SHA256SUMS`.
 - CI: acciones actualizadas a Node 24 (checkout y upload-artifact a v7, download-artifact a v8); ya no hay avisos de Node.js 20 en desuso.
 
 ## 2.0.5
