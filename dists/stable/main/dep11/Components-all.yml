@@ -156,20 +156,15 @@ Screenshots:
   source-image:
     url: https://raw.githubusercontent.com/julioayusoalende-hue/AIO-Debian-GUI/main/docs/capturas/acerca-de.png
 Releases:
-- version: 2.0.5
+- version: 2.0.6
   type: stable
-  unix-timestamp: 1796774400
+  unix-timestamp: 1797033600
   description:
     C: >-
-      <ul><li>Helper de extensiones: antes de cargar un helper.sh, el helper</li><li>privilegiado comprueba que el archivo
-      y cada carpeta hasta la raíz</li><li>de extensiones sean de root, no escribibles por grupo ni otros y no</li><li>sean
-      enlaces simbólicos; la extensión que no cumpla se omite con un</li><li>aviso. Como root ya no se honra el AIO_EXTENSIONS_DIR
-      de pruebas.</li><li>Integración del anfitrión: el payload portable se firma con la clave</li><li>de releases del fork
-      (antes, con la primera clave del llavero, que</li><li>es la del repositorio original) y tanto el instalador como el</li><li>actualizador
-      exigen que la firma corresponda a esa huella</li><li>(512197AC8B584AABC35B9B551DA24F7883FECFB4). El diálogo de</li><li>instalación
-      avisa además de que los componentes quedan instalados</li><li>aunque luego se elimine la aplicación.</li><li>Constructor
-      del payload portable: la versión del control lleva época</li><li>(1:2.0.4) y el actualizador solo acepta X.Y.Z; ahora
-      se usa</li><li>2.0.4 (el constructor fallaba antes de verificar el payload).</li></ul>
+      <ul><li>AppImage portátil: cada release estable incluye aio-debian-gui-2_&lt;versión&gt;_x86_64.AppImage con su .zsync
+      para actualizaciones delta; la app detecta el formato y se actualiza sola verificando la firma GPG de SHA256SUMS.</li><li>CI:
+      acciones actualizadas a Node 24 (checkout y upload-artifact a v7, download-artifact a v8); ya no hay avisos de Node.js
+      20 en desuso.</li></ul>
 ContentRating:
   oars-1.1:
     violence-cartoon: none

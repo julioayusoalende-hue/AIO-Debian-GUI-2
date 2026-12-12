@@ -1,5 +1,5 @@
 Package: aio-debian-gui-2
-Version: 1:2.0.5
+Version: 1:2.0.6
 Architecture: all
 Maintainer: Julio Ayuso <epdc@msn.com>
 Installed-Size: 2377
@@ -8,11 +8,11 @@ Recommends: systemd-timesyncd | time-daemon, fwupd, gnupg
 Conflicts: aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-2-host
 Replaces: aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-2-host
 Provides: aio-debian-gui-2-software-manager
-Filename: pool/main/a/aio-debian-gui-2/aio-debian-gui-2_2.0.5_all.deb
-Size: 1411900
-MD5sum: fe2357c76f8e157a89dbad4af69da133
-SHA1: 68b63015122a50e8ae98bff9dd3b0543ea3ee87c
-SHA256: f5fe19254cb1cc97a4a5e533c025d3336a72b1b3d3492165c514077969051b19
+Filename: pool/main/a/aio-debian-gui-2/aio-debian-gui-2_2.0.6_all.deb
+Size: 1411652
+MD5sum: 8d5d41712c004c875c9e8347db31a9ec
+SHA1: b71912be3ba4208d6b66c2af2cd3e6c6bca44b7f
+SHA256: 94a588bd5f321a75868df3a0ec35f607b2ed87b2e8c0ff5f46dc0e7ff2558a35
 Section: admin
 Priority: optional
 Homepage: https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2
@@ -26,16 +26,16 @@ Description: Interfaz gráfica de mantenimiento y configuración para Debian y U
  Este paquete configura el repositorio APT de AiO Debian GUI 2.
 
 Package: ayusos-control-center
-Version: 2.0.5
+Version: 2.0.6
 Architecture: all
 Maintainer: Julio Ayuso <epdc@msn.com>
-Depends: aio-debian-gui-2 (>= 1:2.0.5), aio-debian-gui-2-software-manager, python3, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
+Depends: aio-debian-gui-2 (>= 1:2.0.6), aio-debian-gui-2-software-manager, python3, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
 Recommends: calamares, timeshift
-Filename: pool/main/a/ayusos-control-center/ayusos-control-center_2.0.5_all.deb
+Filename: pool/main/a/ayusos-control-center/ayusos-control-center_2.0.6_all.deb
 Size: 10776948
-MD5sum: a40cd8ab80d0770fce31317529cb5105
-SHA1: f4c1bd8119d804d8a9c90ea8488e84565354ee7f
-SHA256: 2a4ba261f3173d70fd3b517d967f39b074b0b9b9820d2d509c928ea0c0857d95
+MD5sum: f4a050e36c1bf98271da3b95f4503cdf
+SHA1: 8975e322d8b9e107c27224959d6c2a23e9f73e1e
+SHA256: 96347b854cc9a828d308f61b990df6a3500483fc3e727164f4bab1b6b06c6e0b
 Section: admin
 Priority: optional
 Homepage: https://github.com/julioayusoalende-hue/AyusOS-Linux
