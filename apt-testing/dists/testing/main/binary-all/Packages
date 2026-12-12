@@ -1,5 +1,5 @@
 Package: aio-debian-gui-2
-Version: 1:2.0.6~testing.2.1
+Version: 1:2.0.7~testing.3.1
 Architecture: all
 Maintainer: Julio Ayuso <epdc@msn.com>
 Installed-Size: 2379
@@ -8,11 +8,11 @@ Recommends: systemd-timesyncd | time-daemon, fwupd, gnupg
 Conflicts: aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-2-host
 Replaces: aio-debian (= 1.1.0), aio-debian (= 1.1.1), aio-debian-gui-2-host
 Provides: aio-debian-gui-2-software-manager
-Filename: pool/main/a/aio-debian-gui-2/aio-debian-gui-2_2.0.6~testing.2.1_all.deb
-Size: 1415012
-MD5sum: ce341ba72762d8ac14c22b61188dca8a
-SHA1: 5aab594a8ebb964e15106fdb99f68d7f99dff522
-SHA256: cf897b895c1e87d17ee07caa664d54f909b7bae95c4910dc0a3a722d10e823f5
+Filename: pool/main/a/aio-debian-gui-2/aio-debian-gui-2_2.0.7~testing.3.1_all.deb
+Size: 1415128
+MD5sum: 000d92fe2a8d64afac95e353d9b9b825
+SHA1: b10b0af5bcd0d082dd2b33c5a9e720c87acaf8fd
+SHA256: 58090422a0cd8f633b502efe245734105e342a8d4de4c84c2ff43b3a35c8e314
 Section: admin
 Priority: optional
 Homepage: https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2
@@ -26,16 +26,16 @@ Description: Interfaz gráfica de mantenimiento y configuración para Debian y U
  Este paquete configura el repositorio APT de AiO Debian GUI 2.
 
 Package: ayusos-control-center
-Version: 2.0.6~testing.2.1
+Version: 2.0.7~testing.3.1
 Architecture: all
 Maintainer: Julio Ayuso <epdc@msn.com>
-Depends: aio-debian-gui-2 (>= 1:2.0.6~testing.2.1), aio-debian-gui-2-software-manager, python3, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
+Depends: aio-debian-gui-2 (>= 1:2.0.7~testing.3.1), aio-debian-gui-2-software-manager, python3, python3-gi, gir1.2-gtk-3.0, bash, coreutils, systemd, systemd-timesyncd | time-daemon
 Recommends: calamares, timeshift
-Filename: pool/main/a/ayusos-control-center/ayusos-control-center_2.0.6~testing.2.1_all.deb
-Size: 10777008
-MD5sum: 06850a21a28eac3b1e016dd55dbfd90c
-SHA1: dd03f7c28762fd10324a7affe0cd965f2d9f0d97
-SHA256: b5797ad10e53c7445dca35acc44af66567fc835c69daa4e64beeb0a7a904255d
+Filename: pool/main/a/ayusos-control-center/ayusos-control-center_2.0.7~testing.3.1_all.deb
+Size: 10776980
+MD5sum: 6a5a710d0199e7f11e96ea47d0e3b387
+SHA1: f0439f6c1d41517817e45a1d61c3a12d0d46ab29
+SHA256: 89ce6118939be02327d06eb43442bddfebddd85ecfae365ef73199055e490199
 Section: admin
 Priority: optional
 Homepage: https://github.com/julioayusoalende-hue/AyusOS-Linux
