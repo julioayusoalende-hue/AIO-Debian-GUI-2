@@ -80,6 +80,11 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 | **Terminal** | Usar Bash, consultar la salida de mantenimiento, copiar y pegar, y aplicar o restaurar el diseño incluido de Fastfetch. |
 | **Preferencias** | Elegir español, inglés, francés o chino, apariencia clara u oscura y una interfaz simple. |
 
+### Lo nuevo en la 2.0.6
+
+- AppImage portátil: cada release estable incluye `aio-debian-gui-2_<versión>_x86_64.AppImage` con su `.zsync` para actualizaciones delta. La app detecta el formato y se actualiza sola verificando la firma GPG de `SHA256SUMS` antes de descargar la nueva versión. Funciona en Debian 13, Ubuntu 24.04 y posteriores sin instalar nada; en Debian 12 se sigue usando el DEB.
+- CI: acciones actualizadas a Node 24 (checkout y upload-artifact a v7, download-artifact a v8); ya no hay avisos de Node.js 20 en desuso.
+
 ### Lo nuevo en la 2.0.5
 
 - El helper privilegiado comprueba cada `helper.sh` de extensión antes de cargarlo: debe ser de root, no escribible por grupo ni otros y no ser un enlace simbólico. Como root ya no se honra el `AIO_EXTENSIONS_DIR` de pruebas.
@@ -116,11 +121,11 @@ Puedes mantener el sistema, programar tareas, revisar problemas, gestionar aplic
 
 ### Versión estable
 
-**Recomendada para el uso habitual.** La última estable publicada es **2.0.5**, disponible como paquete **DEB**, junto con `SHA256SUMS` y `SHA256SUMS.sig`.
+**Recomendada para el uso habitual.** La última estable publicada es **2.0.6**, disponible como paquete **DEB** y **AppImage**, junto con `SHA256SUMS` y `SHA256SUMS.sig`.
 
 **[Descargar la última estable →](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest)**
 
-A partir de la versión 2.0.6, cada release estable incluye además un AppImage portátil (`aio-debian-gui-2_<versión>_x86_64.AppImage`) con su archivo `.zsync` para actualizaciones delta. El canal Testing sigue siendo solo DEB.
+Cada release estable incluye además un AppImage portátil (`aio-debian-gui-2_<versión>_x86_64.AppImage`) con su archivo `.zsync` para actualizaciones delta. El canal Testing sigue siendo solo DEB.
 
 ### Versiones testing
 
@@ -160,10 +165,10 @@ Funciona en Debian 13 o superior y Ubuntu 24.04 o superior (x86_64) sin instalar
 
 Abre la [última release estable](https://github.com/julioayusoalende-hue/AIO-Debian-GUI-2/releases/latest) y descarga el archivo `.deb`. Abre un terminal en la carpeta donde lo guardaste.
 
-Para la versión 2.0.5:
+Para la versión 2.0.6:
 
 ```bash
-sudo apt install ./aio-debian-gui-2_2.0.5_all.deb
+sudo apt install ./aio-debian-gui-2_2.0.6_all.deb
 ```
 
 APT instala las dependencias y el paquete configura el repositorio firmado del proyecto para futuras actualizaciones.
