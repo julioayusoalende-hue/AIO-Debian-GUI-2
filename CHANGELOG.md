@@ -1,5 +1,9 @@
 # Cambios
 
+## 2.0.7
+
+- Inicio del ciclo de pruebas 2.0.7 sobre la base de la 2.0.6 estable, con la AppImage portátil y el repositorio APT firmado.
+
 ## 2.0.6
 
 - AppImage portátil: cada release estable incluye `aio-debian-gui-2_<versión>_x86_64.AppImage` con su `.zsync` para actualizaciones delta; la app detecta el formato y se actualiza sola verificando la firma GPG de `SHA256SUMS`.
