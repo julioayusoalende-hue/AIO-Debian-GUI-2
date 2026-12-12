@@ -47,7 +47,9 @@ jobs:
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --dir "$RUNNER_TEMP/release-packages" --pattern '*.deb' --pattern SHA256SUMS
           cd "$RUNNER_TEMP/release-packages"
-          sha256sum --check SHA256SUMS
+          # SHA256SUMS también cubre la AppImage y su .zsync, que no se
+          # descargan aquí: se verifican solo los DEB del repositorio APT.
+          grep '\.deb$' SHA256SUMS | sha256sum --check -
           for package in aio-debian-gui-2 ayusos-control-center; do
             filename="${package}_${VERSION}_all.deb"
             test -f "$filename"
